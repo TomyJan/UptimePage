@@ -714,6 +714,15 @@ input {
   outline-offset: 5px;
   border-radius: 3px;
 }
+.history-deferred {
+  pointer-events: none;
+}
+.history-deferred .skeleton-piece {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
 .bar {
   background: var(--good);
   opacity: 0.65;

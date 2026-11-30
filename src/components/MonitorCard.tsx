@@ -100,6 +100,7 @@ export function MonitorCard({
                   history={m.history}
                   until={until}
                   sampleIntervalSeconds={m.sampleIntervalSeconds}
+                  deferOffscreen
                 />
               </div>
               <UptimeMetric metric={m.uptime24h} />

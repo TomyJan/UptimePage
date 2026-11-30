@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { HistoryBucket, Metric } from '../../shared/contracts.ts';
 import { DataTooltip } from '../../components/DataTooltip.tsx';
 import { usePreferences } from '../preferences/store.ts';
@@ -22,19 +22,51 @@ export function HistoryBars({
   history,
   until,
   sampleIntervalSeconds,
+  deferOffscreen = false,
   from = new Date(Date.parse(until) - 86400000).toISOString(),
 }: {
   history: HistoryBucket[];
   until: string;
   from?: string;
   sampleIntervalSeconds?: number | null;
+  deferOffscreen?: boolean;
 }) {
   const t = useCopy(),
     time = useFormatTime(),
     [active, setActive] = useState(0),
-    activeBar = useRef<HTMLSpanElement>(null);
-  const segments = buildHistoryCells(history, from, until, sampleIntervalSeconds),
-    selected = segments[Math.min(active, segments.length - 1)];
+    [nearViewport, setNearViewport] = useState(!deferOffscreen),
+    activeBar = useRef<HTMLSpanElement>(null),
+    viewportTarget = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!deferOffscreen || nearViewport) return;
+    const target = viewportTarget.current;
+    if (!target || typeof IntersectionObserver === 'undefined') {
+      setNearViewport(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setNearViewport(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '600px 0px' },
+    );
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [deferOffscreen, nearViewport]);
+  const segments = useMemo(
+    () => (nearViewport ? buildHistoryCells(history, from, until, sampleIntervalSeconds) : []),
+    [from, history, nearViewport, sampleIntervalSeconds, until],
+  );
+  if (!nearViewport)
+    return (
+      <div ref={viewportTarget} className="bars history-deferred" aria-hidden="true">
+        <span className="skeleton-piece" />
+      </div>
+    );
+  const selected = segments[Math.min(active, segments.length - 1)];
   if (!selected) return <span>{t('noData')}</span>;
   return (
     <DataTooltip
