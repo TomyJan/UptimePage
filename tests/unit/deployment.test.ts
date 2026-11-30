@@ -28,6 +28,7 @@ type Mode =
   | 'broken-long-range'
   | 'external-script'
   | 'external-preload'
+  | 'external-stylesheet'
   | 'credential-asset'
   | 'broken-cache-bridge';
 async function serve(mode: Mode = 'ok') {
@@ -89,6 +90,8 @@ async function serve(mode: Mode = 'ok') {
           : mode === 'credential-asset'
             ? `${origin.replace('://', '://user:secret@')}/assets/app.js`
             : '/assets/app.js';
+      const stylesheet =
+        mode === 'external-stylesheet' ? 'https://cdn.example.com/styles.css' : '/assets/style.css';
       const preload =
         mode === 'external-preload'
           ? 'https://cdn.example.com/validation.js'
@@ -97,7 +100,7 @@ async function serve(mode: Mode = 'ok') {
         .replace('/src/main.tsx', appScript)
         .replace(
           '</head>',
-          `<link rel="stylesheet" href="/assets/style.css"><link rel="modulepreload" href="${preload}"></head>`,
+          `<link rel="stylesheet" href="${stylesheet}"><link rel="modulepreload" href="${preload}"></head>`,
         );
       response = new Response(html, {
         status: mode === 'broken-deep-link' && url.pathname.startsWith('/services/') ? 404 : 200,
@@ -145,6 +148,7 @@ it.each([
   ['broken-cache-bridge', /JSON|545/],
   ['external-script', /same-origin/],
   ['external-preload', /same-origin/],
+  ['external-stylesheet', /same-origin/],
   ['credential-asset', /same-origin/],
 ] as const)('fails deployment validation for %s', async (mode, reason) => {
   await expect(verifyDeployment(await serve(mode), publicConfig)).rejects.toThrow(reason);

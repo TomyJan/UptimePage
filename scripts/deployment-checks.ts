@@ -2,6 +2,12 @@ import { monitorDetailSchema } from '../src/shared/contracts.ts';
 import { compactGroupSchema, decodeGroupSnapshot } from '../src/shared/home.ts';
 import { rangeMilliseconds } from '../src/shared/ranges.ts';
 
+const OPTIONAL_FONT_STYLESHEETS = new Set([
+  'https://cdn.amoe.cc/web-static/public/font/misans/misans/400.css',
+  'https://cdn.amoe.cc/web-static/public/font/misans/misans/500.css',
+  'https://cdn.amoe.cc/web-static/public/font/misans/misans/600.css',
+  'https://cdn.amoe.cc/web-static/public/font/misans/misans/650.css',
+]);
 export interface DeploymentConfig {
   configVersion: string;
   groups: { id: string; subgroups: { id: string }[] }[];
@@ -82,11 +88,12 @@ export async function verifyDeployment(
         continue;
       const url = new URL(href, base);
       // The optional font is independent of the application bundle.
+
       if (
         !script &&
         rel.includes('stylesheet') &&
         !rel.includes('modulepreload') &&
-        url.href === 'https://cdn.amoe.cc/web-static/public/font/misans/misans.css'
+        OPTIONAL_FONT_STYLESHEETS.has(url.href)
       )
         continue;
       ensure(
