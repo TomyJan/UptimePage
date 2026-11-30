@@ -3,7 +3,7 @@ import { useSnapshotRefresh } from '../refresh/useSnapshotRefresh.ts';
 import { LoadNotice } from '../refresh/LoadNotice.tsx';
 import { SnapshotLoadError } from '../../data/snapshot.ts';
 import { errorMessage } from '../refresh/feedback.ts';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { Search } from 'lucide-react';
 import { AnimatedHeight } from '../../components/AnimatedHeight.tsx';
@@ -16,6 +16,8 @@ import { GroupTabs } from './GroupTabs.tsx';
 import { StatusSummary } from './StatusSummary.tsx';
 import { MonitorList } from './MonitorList.tsx';
 import { selectMonitors } from './selectors.ts';
+
+const EMPTY_FAILED_MONITORS: readonly string[] = [];
 export function StatusPage() {
   const publicConfig = usePublicConfig();
   useEffect(() => setPinned(publicConfig.site.pinAbnormal), [publicConfig.site.pinAbnormal]);
@@ -38,7 +40,12 @@ export function StatusPage() {
       { replace: true },
     );
   const refresh = useSnapshotRefresh(q, id);
-  const monitors = snapshot ? selectMonitors(snapshot, sub, search, pinned) : [];
+  const monitors = useMemo(
+    () => (snapshot ? selectMonitors(snapshot, sub, search, pinned) : []),
+    [snapshot, sub, search, pinned],
+  );
+  const failedMonitorIds =
+    refresh.error instanceof SnapshotLoadError ? refresh.error.monitorIds : EMPTY_FAILED_MONITORS;
   return (
     <>
       <section className="intro">
@@ -102,9 +109,7 @@ export function StatusPage() {
               searching={Boolean(search.trim())}
               loading={!snapshot}
               refreshing={q.isFetching}
-              failedMonitorIds={
-                refresh.error instanceof SnapshotLoadError ? refresh.error.monitorIds : []
-              }
+              failedMonitorIds={failedMonitorIds}
             />
           </>
         ) : (
