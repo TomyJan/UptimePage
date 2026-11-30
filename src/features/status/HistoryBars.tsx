@@ -4,19 +4,10 @@ import { DataTooltip } from '../../components/DataTooltip.tsx';
 import { usePreferences } from '../preferences/store.ts';
 import { useCopy } from '../preferences/copy.ts';
 import { buildHistoryCells, formatMetric } from './history.ts';
+import { formatTime } from './formatTime.ts';
 export function useFormatTime() {
   const { locale, timeZone } = usePreferences();
-  return (value: string | null, full = false) =>
-    value
-      ? new Intl.DateTimeFormat(locale, {
-          timeZone,
-          ...(full ? { month: '2-digit', day: '2-digit' } : {}),
-          hour: '2-digit',
-          minute: '2-digit',
-          second: '2-digit',
-          hour12: false,
-        }).format(new Date(value))
-      : '—';
+  return (value: string | null, full = false) => formatTime(value, locale, timeZone, full);
 }
 export function HistoryBars({
   history,

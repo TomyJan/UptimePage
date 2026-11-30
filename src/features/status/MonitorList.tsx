@@ -88,11 +88,7 @@ export const MonitorList = memo(function MonitorList({
               until={until}
               refreshing={refreshing}
               failed={failedMonitorIds.includes(m.id)}
-              initialHeight={
-                wasLoading.current
-                  ? (loadingHeights.current[i] ?? loadingHeights.current[0])
-                  : undefined
-              }
+              initialHeight={wasLoading.current ? loadingHeights.current[i] : undefined}
             />
           ))
         ) : (

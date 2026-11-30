@@ -7,16 +7,22 @@ export function AnimatedHeight({
   className = '',
   contentKey,
   initialHeight,
+  observeResize = true,
 }: {
   children: ReactNode;
   className?: string;
   contentKey?: string;
   initialHeight?: number;
+  observeResize?: boolean;
 }) {
   const outer = useRef<HTMLDivElement>(null);
   const inner = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const container = outer.current!;
+    if (!observeResize) {
+      container.style.height = 'auto';
+      return;
+    }
     const content = inner.current!;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     let target = initialHeight ?? content.getBoundingClientRect().height;

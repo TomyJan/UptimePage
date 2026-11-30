@@ -39,7 +39,11 @@ export function MonitorCard({
       aria-busy={!m || refreshing}
       aria-hidden={!m || undefined}
     >
-      <AnimatedHeight initialHeight={initialHeight} contentKey={m ? m.id : 'loading'}>
+      <AnimatedHeight
+        initialHeight={initialHeight}
+        observeResize={initialHeight !== undefined}
+        contentKey={m ? m.id : 'loading'}
+      >
         <div className="monitor-grid">
           {!m ? (
             <>

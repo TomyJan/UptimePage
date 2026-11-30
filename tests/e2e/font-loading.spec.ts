@@ -1,20 +1,33 @@
-import { test, expect } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { groupFixture } from '../../src/demo/fixtures.ts';
+import { publicConfig } from '../../src/data/config.ts';
 
-test.use({ baseURL: 'http://127.0.0.1:4173' });
+test.use({ baseURL: process.env.PLAYWRIGHT_BASE_URL ?? 'http://127.0.0.1:4173' });
+
+const groupId = publicConfig.groups[0].id;
+
+test('loads only the MiSans weights needed by the interface', async ({ page }) => {
+  await page.goto('/');
+  const stylesheets = await page
+    .locator('link[rel="stylesheet"][href*="/misans/"]')
+    .evaluateAll((links) =>
+      links.map((link) => new URL((link as HTMLLinkElement).href).pathname.split('/').at(-1)),
+    );
+  expect(stylesheets).toEqual(['400.css', '600.css']);
+});
 
 test('a stalled font stylesheet does not block the app or data loading', async ({ page }) => {
   let release!: () => void;
   const pending = new Promise<void>((resolve) => (release = resolve));
-  await page.route('https://cdn.amoe.cc/**/misans.css', async (route) => {
+  await page.route('https://cdn.amoe.cc/**/misans/**', async (route) => {
     await pending;
     await route.fulfill({
       contentType: 'text/css',
       body: ':root { --font-stylesheet-loaded: yes; }',
     });
   });
-  await page.route('**/api/v1/groups/core', (route) =>
-    route.fulfill({ json: groupFixture('core', 2) }),
+  await page.route(`**/api/v1/groups/${groupId}`, (route) =>
+    route.fulfill({ json: groupFixture(groupId, 2) }),
   );
   try {
     await page.goto('/', { waitUntil: 'commit' });

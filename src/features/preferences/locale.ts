@@ -1,4 +1,5 @@
 import type { Locale, LocalizedText } from '../../shared/contracts.ts';
+const timeZones = new Map<string, string>();
 export function resolveLocale(languages: readonly string[]): Locale {
   for (const language of languages) {
     const tag = language.toLowerCase();
@@ -8,17 +9,21 @@ export function resolveLocale(languages: readonly string[]): Locale {
   return 'en';
 }
 export function resolveTimeZone(preference: string | null): string {
+  const key = preference === null || preference === 'auto' ? 'auto' : preference;
+  const cached = timeZones.get(key);
+  if (cached) return cached;
+  let zone = 'UTC';
   try {
-    const zone =
-      preference === null || preference === 'auto'
-        ? Intl.DateTimeFormat().resolvedOptions().timeZone
-        : preference;
-    if (!zone) return 'UTC';
-    new Intl.DateTimeFormat('en', { timeZone: zone }).format();
-    return zone;
+    const selected = key === 'auto' ? Intl.DateTimeFormat().resolvedOptions().timeZone : preference;
+    if (selected) {
+      new Intl.DateTimeFormat('en', { timeZone: selected }).format();
+      zone = selected;
+    }
   } catch {
-    return 'UTC';
+    // Keep UTC when the browser does not recognize the selected timezone.
   }
+  timeZones.set(key, zone);
+  return zone;
 }
 export function localize(text: LocalizedText, locale: Locale): string {
   return typeof text === 'string' ? text : (text[locale] ?? text.en);

@@ -23,6 +23,7 @@ export function GroupTabs({
   const root = useRef<HTMLDivElement>(null),
     indicator = useRef<HTMLSpanElement>(null);
   const itemIds = JSON.stringify(items.map((item) => item.id));
+  const countKey = JSON.stringify(counts);
   useLayoutEffect(() => {
     const active = root.current?.querySelector<HTMLButtonElement>('[aria-selected=true]');
     if (!active || !indicator.current) return;
@@ -40,12 +41,21 @@ export function GroupTabs({
       else if (right > container.scrollLeft + container.clientWidth)
         container.scrollTo({ left: right - container.clientWidth, behavior });
     };
+    let frame = 0;
+    const scheduleMeasure = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(measure);
+    };
     measure();
-    const observer = new ResizeObserver(measure);
+    const observer = new ResizeObserver(scheduleMeasure);
     observer.observe(container);
-    container.querySelectorAll('[role=tab]').forEach((tab) => observer.observe(tab));
-    return () => observer.disconnect();
-  }, [selected, locale, sub, itemIds]);
+    document.fonts.addEventListener('loadingdone', scheduleMeasure);
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+      document.fonts.removeEventListener('loadingdone', scheduleMeasure);
+    };
+  }, [selected, locale, sub, itemIds, countKey]);
   return (
     <div
       ref={root}
