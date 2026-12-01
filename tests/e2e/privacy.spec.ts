@@ -25,17 +25,32 @@ test('both privacy entry points work and acknowledgment survives navigation and 
   await expect(notice).toHaveCount(0);
 });
 
-test('first-visit notice keeps the site font while it loads asynchronously', async ({ page }) => {
+test('privacy notice renders while MiSans loads and keeps the site font', async ({ page }) => {
+  let releaseFont!: () => void;
+  let fontRequestStarted!: () => void;
+  const fontGate = new Promise<void>((resolve) => (releaseFont = resolve));
+  const fontStarted = new Promise<void>((resolve) => (fontRequestStarted = resolve));
+  await page.route('**/misans/400.css', async (route) => {
+    fontRequestStarted();
+    await fontGate;
+    await route.continue();
+  });
   await page.addInitScript(() => localStorage.removeItem('uptimepage.privacy-notice'));
-  await page.goto('/');
-  const notice = page.getByRole('region', { name: 'Cookie & privacy' });
-  await expect(notice).toBeVisible();
-  const fonts = await page.evaluate(() => ({
-    notice: getComputedStyle(document.querySelector('.privacy-notice')!).fontFamily,
-    body: getComputedStyle(document.body).fontFamily,
-  }));
-  expect(fonts.notice).toBe(fonts.body);
-  expect(fonts.body).toContain('MiSans');
+  try {
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await fontStarted;
+    const notice = page.getByRole('region', { name: 'Cookie & privacy' });
+    await expect(notice).toBeVisible();
+    const fonts = await page.evaluate(() => ({
+      notice: getComputedStyle(document.querySelector('.privacy-notice')!).fontFamily,
+      body: getComputedStyle(document.body).fontFamily,
+    }));
+    expect(fonts.notice).toBe(fonts.body);
+    expect(fonts.body).toContain('MiSans');
+  } finally {
+    releaseFont();
+  }
+  await expect(page.locator('link[href*="misans/400.css"]')).toHaveAttribute('media', 'all');
 });
 
 test('page transitions keep the privacy notice visually above the page', async ({ page }) => {
