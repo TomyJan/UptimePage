@@ -42,7 +42,7 @@ export function HistoryBars({
           observer.disconnect();
         }
       },
-      { rootMargin: '600px 0px' },
+      { rootMargin: '300px 0px' },
     );
     observer.observe(target);
     return () => observer.disconnect();

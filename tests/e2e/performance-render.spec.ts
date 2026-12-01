@@ -36,6 +36,7 @@ test('keeps monitor-row resize observers limited to rows that need an entrance h
   );
   await page.goto('/');
   await expect(page.locator('.monitor:not(.monitor-loading)')).toHaveCount(50);
+  expect(await page.locator('.monitor .bars .bar').count()).toBeLessThan(300);
   await expect
     .poll(() =>
       page.evaluate(
