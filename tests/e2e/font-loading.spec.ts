@@ -6,14 +6,14 @@ test.use({ baseURL: process.env.PLAYWRIGHT_BASE_URL ?? 'http://127.0.0.1:4173' }
 
 const groupId = publicConfig.groups[0].id;
 
-test('loads only the MiSans weights needed by the interface', async ({ page }) => {
+test('loads one MiSans weight and lets the browser synthesize heavier text', async ({ page }) => {
   await page.goto('/');
   const stylesheets = await page
     .locator('link[rel="stylesheet"][href*="/misans/"]')
     .evaluateAll((links) =>
       links.map((link) => new URL((link as HTMLLinkElement).href).pathname.split('/').at(-1)),
     );
-  expect(stylesheets).toEqual(['400.css', '600.css']);
+  expect(stylesheets).toEqual(['400.css']);
 });
 
 test('a stalled font stylesheet does not block the app or data loading', async ({ page }) => {
