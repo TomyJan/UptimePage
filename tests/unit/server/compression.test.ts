@@ -43,6 +43,7 @@ it('compresses a cloud snapshot without changing its public contract or cache po
   const response = await groupResponse('br, gzip, deflate');
   expect(response.status).toBe(200);
   expect(response.headers.get('content-encoding')).toBe('gzip');
+  expect(response.headers.get('x-uptimepage-function-content-encoding')).toBe('gzip');
   expect(response.headers.get('vary')).toContain('Accept-Encoding');
   expect(response.headers.get('cache-control')).toBe('no-store');
   expect(response.headers.get('server-timing')).toContain('total;dur=');
@@ -59,6 +60,7 @@ it.each([undefined, 'br', 'gzip;q=0', 'gzip;q=0, *;q=1', '*;q=0', 'gzip;q=invali
   async (encoding) => {
     const response = await groupResponse(encoding);
     expect(response.headers.get('content-encoding')).toBeNull();
+    expect(response.headers.get('x-uptimepage-function-content-encoding')).toBe('identity');
     expect(response.headers.get('vary')).toContain('Accept-Encoding');
     expect((await response.json()).monitors).toHaveLength(50);
   },

@@ -24,6 +24,10 @@ export function createCloudApiHandler(config: ServerConfig) {
     const timing = new RequestTiming();
     const finish = async (input: Response) => {
       const response = await compressJsonResponse(context.request, input);
+      response.headers.set(
+        'x-uptimepage-function-content-encoding',
+        response.headers.get('content-encoding') ?? 'identity',
+      );
       response.headers.set('server-timing', timing.header());
       response.headers.set('x-uptimepage-source-requests', String(timing.upstreamRequests));
       console.info(
