@@ -63,6 +63,12 @@
 }
 .privacy-notice {
   view-transition-name: privacy-notice;
+  /* Keep the first-visit notice independent from the optional web-font fetch. */
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
   position: fixed;
   z-index: 95;
   left: max(16px, env(safe-area-inset-left));
