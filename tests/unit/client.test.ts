@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { createHttpClient, ApiClientError } from '../../src/data/client.ts';
 import { groupKey, monitorKey } from '../../src/data/queries.ts';
+import { publicConfig } from '../../src/data/config.ts';
 it('encodes opaque IDs and passes cancellation to fetch', async () => {
   const controller = new AbortController();
   let actual = '';
@@ -50,15 +51,19 @@ it('does not turn authorization failures into public removal', async () => {
 
 it('loads a complete homepage in one request without per-monitor detail requests', async () => {
   const { groupFixture } = await import('../../src/demo/fixtures.ts');
-  const group = groupFixture('core', 200);
+  const groupId = publicConfig.groups[0].id;
+  const group = groupFixture(groupId, 200);
   let calls = 0;
-  const client = createHttpClient('/api/v1', async (input) => {
+  let compressionHint: string | null = null;
+  const client = createHttpClient('/api/v1', async (input, init) => {
     calls++;
-    expect(String(input)).toBe('/api/v1/groups/core');
+    expect(String(input)).toBe(`/api/v1/groups/${groupId}`);
+    compressionHint = new Headers(init?.headers).get('x-uptimepage-accept-encoding');
     return Response.json({ ...group, hydrateDetails: true });
   });
-  const result = await client.getGroup('core', new AbortController().signal);
+  const result = await client.getGroup(groupId, new AbortController().signal);
   expect(result.monitors).toHaveLength(200);
   expect(result.freshness).toBe('fresh');
+  expect(compressionHint).toBe('gzip');
   expect(calls).toBe(1);
 });

@@ -33,7 +33,11 @@ export function createHttpClient(basePath = '/api/v1', fetcher: typeof fetch = f
     try {
       response = await fetcher(basePath + path, {
         signal,
-        headers: { Accept: 'application/json' },
+        headers: {
+          Accept: 'application/json',
+          // EdgeOne Makers may omit Accept-Encoding from the Cloud Function request.
+          'X-UptimePage-Accept-Encoding': 'gzip',
+        },
         credentials: 'same-origin',
       });
     } catch (e) {
