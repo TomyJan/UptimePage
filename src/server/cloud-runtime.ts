@@ -107,11 +107,11 @@ export function createCloudApiHandler(config: ServerConfig) {
           timing.upstreamRequests++;
           return sourceFetch(input, init);
         },
-        // The bridge may try two 400 ms edge layers. Leave it time to fall back
-        // to KV while staying inside handleApi's one-second read budget.
-        cache: observeCache(new LayeredResponseCache(remote ? [memory, remote] : [memory], 950)),
+        // A slow shared-cache miss must yield quickly to the source request.
+        // Fast hits still promote into the per-instance cache.
+        cache: observeCache(new LayeredResponseCache(remote ? [memory, remote] : [memory], 550)),
         membershipCache: observeCache(
-          new LayeredResponseCache(membership ? [memory, membership] : [memory], 950),
+          new LayeredResponseCache(membership ? [memory, membership] : [memory], 550),
         ),
       });
       response.headers.set(
