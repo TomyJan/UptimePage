@@ -4,10 +4,10 @@ import { groupFixture, detailFixture } from '../../src/demo/fixtures.ts';
 test.use({ baseURL: 'http://127.0.0.1:4173' });
 
 async function mockApi(page: Page) {
-  await page.route('**/api/v1/groups/core', (route) =>
+  await page.route('**/api/v1/groups/core*', (route) =>
     route.fulfill({ json: groupFixture('core') }),
   );
-  await page.route('**/api/v1/groups/core/monitors/m1?range=24h', (route) =>
+  await page.route('**/api/v1/groups/core/monitors/m1?range=24h*', (route) =>
     route.fulfill({ json: detailFixture('core', 'm1', '24h') }),
   );
 }

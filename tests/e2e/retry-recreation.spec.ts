@@ -17,7 +17,7 @@ async function prepareClock(page: Page) {
 }
 async function manualRefresh(page: Page) {
   await Promise.all([
-    page.waitForResponse('**/api/v1/groups/' + first.id),
+    page.waitForResponse('**/api/v1/groups/' + first.id + '*'),
     page.getByRole('button', { name: 'Refresh now', exact: true }).click(),
   ]);
   await page.clock.runFor(100);
@@ -48,7 +48,10 @@ for (const mixed of [true, false]) {
         }
         return route.fulfill({ json: snapshot });
       });
-      await Promise.all([page.waitForResponse('**/api/v1/groups/' + first.id), page.goto('/')]);
+      await Promise.all([
+        page.waitForResponse('**/api/v1/groups/' + first.id + '*'),
+        page.goto('/'),
+      ]);
       await page.clock.runFor(100);
       await expect(page.locator('.monitor')).toHaveCount(2);
       const fetchedAt = await page.locator('.refresh-main time').getAttribute('datetime');
@@ -60,12 +63,12 @@ for (const mixed of [true, false]) {
       if (action === 'interval') await changeInterval(page);
       else {
         await Promise.all([
-          page.waitForResponse('**/api/v1/groups/' + second.id),
+          page.waitForResponse('**/api/v1/groups/' + second.id + '*'),
           page.locator('.group-tabs').getByRole('tab').nth(1).click(),
         ]);
         await page.clock.runFor(100);
         await Promise.all([
-          page.waitForResponse('**/api/v1/groups/' + first.id),
+          page.waitForResponse('**/api/v1/groups/' + first.id + '*'),
           page.locator('.group-tabs').getByRole('tab').nth(0).click(),
         ]);
         await page.clock.runFor(100);
@@ -91,7 +94,7 @@ for (const later of ['snapshot', 'error']) {
     await prepareClock(page);
     const earlier = '2026-10-30T12:03:00Z';
     let requests = 0;
-    await page.route('**/api/v1/groups/' + first.id, (route) => {
+    await page.route('**/api/v1/groups/' + first.id + '*', (route) => {
       requests++;
       if (requests > 1)
         return route.fulfill({
@@ -109,7 +112,7 @@ for (const later of ['snapshot', 'error']) {
       ];
       return route.fulfill({ json: snapshot });
     });
-    await Promise.all([page.waitForResponse('**/api/v1/groups/' + first.id), page.goto('/')]);
+    await Promise.all([page.waitForResponse('**/api/v1/groups/' + first.id + '*'), page.goto('/')]);
     await page.clock.runFor(100);
     await expect(page.locator('.monitor')).toHaveCount(2);
     await manualRefresh(page);
@@ -166,7 +169,10 @@ for (const replacement of ['shorter', 'none', 'success']) {
         } else if (id !== first.id) otherRequests++;
         return route.fulfill({ json: snapshot });
       });
-      await Promise.all([page.waitForResponse('**/api/v1/groups/' + first.id), page.goto('/')]);
+      await Promise.all([
+        page.waitForResponse('**/api/v1/groups/' + first.id + '*'),
+        page.goto('/'),
+      ]);
       await page.clock.runFor(100);
       await expect(page.locator('.monitor')).toHaveCount(2);
       await manualRefresh(page);
@@ -175,7 +181,7 @@ for (const replacement of ['shorter', 'none', 'success']) {
       if (action === 'interval') await changeInterval(page);
       else if (action === 'navigation') {
         await Promise.all([
-          page.waitForResponse('**/api/v1/groups/' + second.id),
+          page.waitForResponse('**/api/v1/groups/' + second.id + '*'),
           page.locator('.group-tabs').getByRole('tab').nth(1).click(),
         ]);
         await page.clock.runFor(100);
@@ -185,7 +191,7 @@ for (const replacement of ['shorter', 'none', 'success']) {
         await expect.poll(() => otherRequests).toBe(2);
         expect(requests).toBe(3);
         await Promise.all([
-          page.waitForResponse('**/api/v1/groups/' + first.id),
+          page.waitForResponse('**/api/v1/groups/' + first.id + '*'),
           page.locator('.group-tabs').getByRole('tab').nth(0).click(),
         ]);
         await page.clock.runFor(100);
@@ -209,7 +215,7 @@ for (const replacement of ['shorter', 'none', 'success']) {
         if (replacement === 'success') await page.getByRole('link', { name: /Back/ }).click();
         else
           await Promise.all([
-            page.waitForResponse('**/api/v1/groups/' + first.id),
+            page.waitForResponse('**/api/v1/groups/' + first.id + '*'),
             page.getByRole('link', { name: /Back/ }).click(),
           ]);
         await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now() + 1000)));
@@ -226,7 +232,7 @@ for (const replacement of ['shorter', 'none', 'success']) {
       await page.clock.fastForward(remaining - 1);
       expect(requests).toBe(afterRecreation + 1);
       await Promise.all([
-        page.waitForResponse('**/api/v1/groups/' + first.id),
+        page.waitForResponse('**/api/v1/groups/' + first.id + '*'),
         page.clock.fastForward(1),
       ]);
       await expect.poll(() => requests).toBe(afterRecreation + 2);

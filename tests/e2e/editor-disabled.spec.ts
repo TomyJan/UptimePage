@@ -5,7 +5,7 @@ test('default production builds ignore the editor query and still fetch real API
   page,
 }) => {
   let calls = 0;
-  await page.route('**/api/v1/groups/core', (route) => {
+  await page.route('**/api/v1/groups/core*', (route) => {
     calls++;
     return route.fulfill({ json: groupFixture('core') });
   });

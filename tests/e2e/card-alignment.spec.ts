@@ -10,7 +10,7 @@ for (const width of [1440, 1024, 390]) {
     await page.setViewportSize({ width, height: 900 });
     let release!: () => void;
     const pending = new Promise<void>((resolve) => (release = resolve));
-    await page.route('**/api/v1/groups/core', async (route) => {
+    await page.route('**/api/v1/groups/core*', async (route) => {
       await pending;
       const data = groupFixture('core', 2);
       data.monitors[0].description = null;

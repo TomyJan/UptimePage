@@ -8,7 +8,7 @@ for (const detail of [false, true]) {
   }) => {
     let requests = 0;
     const path = detail ? '/services/core/m1' : '/';
-    const api = detail ? '**/api/v1/groups/core/monitors/m1?range=24h' : '**/api/v1/groups/core';
+    const api = detail ? '**/api/v1/groups/core/monitors/m1?range=24h*' : '**/api/v1/groups/core*';
     await page.route(api, (route) => {
       requests++;
       if (requests <= 2)
@@ -38,7 +38,7 @@ test('partial refresh retains the complete previous snapshot and its successful 
 }) => {
   await page.clock.setFixedTime(new Date('2026-10-21T12:00:00Z'));
   let requests = 0;
-  await page.route('**/api/v1/groups/core', (route) => {
+  await page.route('**/api/v1/groups/core*', (route) => {
     const data = groupFixture('core');
     if (++requests > 1) {
       data.fetchedAt = '2026-10-21T12:01:00Z';
@@ -68,7 +68,7 @@ test('newer partial snapshots update cards and recovered members while reporting
   page,
 }) => {
   let requests = 0;
-  await page.route('**/api/v1/groups/core', (route) => {
+  await page.route('**/api/v1/groups/core*', (route) => {
     const updated = ++requests > 1;
     const data = groupFixture('core', updated ? 2 : 1);
     data.freshness = 'stale';
@@ -102,7 +102,7 @@ test('dense checks use separated cells and a concise anchored tooltip', async ({
     state: i === 50 ? 'down' : 'operational',
     responseMs: i === 50 ? null : 42,
   }));
-  await page.route('**/api/v1/groups/core', (route) => route.fulfill({ json: data }));
+  await page.route('**/api/v1/groups/core*', (route) => route.fulfill({ json: data }));
   await page.goto('/');
   const bars = page.locator('.bars .bar');
   await expect(bars).toHaveCount(48);
@@ -128,7 +128,7 @@ test('the production home page loads all card data in one request and reports a 
   let fail = false,
     groupRequests = 0,
     detailRequests = 0;
-  await page.route('**/api/v1/groups/core', (route) => {
+  await page.route('**/api/v1/groups/core*', (route) => {
     groupRequests++;
     return fail
       ? route.fulfill({

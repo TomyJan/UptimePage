@@ -31,7 +31,7 @@ test('keeps monitor-row resize observers limited to rows that need an entrance h
     );
   });
   const groupId = publicConfig.groups[0].id;
-  await page.route(`**/api/v1/groups/${groupId}`, (route) =>
+  await page.route(`**/api/v1/groups/${groupId}*`, (route) =>
     route.fulfill({ json: groupFixture(groupId, 50) }),
   );
   await page.goto('/');

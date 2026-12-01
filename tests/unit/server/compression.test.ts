@@ -28,18 +28,16 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-async function groupResponse(encoding?: string, compressionHint?: string) {
+async function groupResponse(encoding?: string, compressionHint = false) {
   const cfg = config();
   cfg.groups[0].subgroups[0].monitorIds = ['*'];
   return createCloudApiHandler(cfg)({
-    request: new Request('https://preview.test/api/v1/groups/core', {
-      headers: {
-        ...(encoding === undefined ? {} : { 'accept-encoding': encoding }),
-        ...(compressionHint === undefined
-          ? {}
-          : { 'x-uptimepage-accept-encoding': compressionHint }),
+    request: new Request(
+      `https://preview.test/api/v1/groups/core${compressionHint ? '?encoding=gzip' : ''}`,
+      {
+        headers: encoding === undefined ? {} : { 'accept-encoding': encoding },
       },
-    }),
+    ),
     env: { KEY: 'private-test-key' },
   });
 }
@@ -82,10 +80,9 @@ it.each(['GZip; q=0.5', '*;q=0.5', 'br;q=1, gzip;q=0.1'])(
   },
 );
 
-it('uses the same-origin compression hint when the platform omits Accept-Encoding', async () => {
-  const response = await groupResponse(undefined, 'gzip');
+it('uses the compression query hint when the platform omits Accept-Encoding', async () => {
+  const response = await groupResponse(undefined, true);
   expect(response.headers.get('content-encoding')).toBe('gzip');
-  expect(response.headers.get('vary')).toContain('X-UptimePage-Accept-Encoding');
   expect(response.headers.get('x-uptimepage-function-content-encoding')).toBe('gzip');
   expect(JSON.parse(gunzipSync(Buffer.from(await response.arrayBuffer())).toString()).groupId).toBe(
     'core',

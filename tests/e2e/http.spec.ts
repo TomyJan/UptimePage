@@ -17,7 +17,7 @@ test('a failed subgroup preserves confirmed states from successful subgroups', a
   snapshot.subgroups = snapshot.subgroups.map((subgroup) =>
     subgroup.id === 'infra' ? { ...subgroup, monitorIds: [], freshness: 'unavailable' } : subgroup,
   );
-  await page.route('**/api/v1/groups/core', (route) => route.fulfill({ json: snapshot }));
+  await page.route('**/api/v1/groups/core*', (route) => route.fulfill({ json: snapshot }));
   await page.goto('/');
   await expect(page.locator('.monitor')).toHaveCount(2);
   await expect(page.locator('.monitor .state.operational')).toHaveCount(1);
@@ -30,7 +30,7 @@ test('a stale or partial successful snapshot retains the source retry deadline',
 }) => {
   await page.clock.install({ time: new Date('2026-10-21T12:00:00Z') });
   let requests = 0;
-  await page.route('**/api/v1/groups/core', async (route) => {
+  await page.route('**/api/v1/groups/core*', async (route) => {
     requests++;
     const snapshot = groupFixture('core');
     snapshot.freshness = 'stale';
@@ -48,7 +48,7 @@ test('a stale or partial successful snapshot retains the source retry deadline',
 test('manual refresh of stale data does not erase the source retry deadline', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-10-21T12:00:00Z') });
   let requests = 0;
-  await page.route('**/api/v1/groups/core', async (route) => {
+  await page.route('**/api/v1/groups/core*', async (route) => {
     requests++;
     const snapshot = groupFixture('core');
     snapshot.freshness = 'stale';
@@ -70,7 +70,7 @@ test('manual refresh of stale data does not erase the source retry deadline', as
 test('initial rate limiting defers polling and automatic recovery toasts', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-10-21T12:00:00Z') });
   let requests = 0;
-  await page.route('**/api/v1/groups/core', async (route) => {
+  await page.route('**/api/v1/groups/core*', async (route) => {
     requests++;
     await route.fulfill(
       requests === 1
@@ -96,7 +96,7 @@ test('a failed refresh keeps its timestamp and observed state with an error toas
 }) => {
   await page.clock.setFixedTime(new Date('2026-10-21T12:00:00Z'));
   let requests = 0;
-  await page.route('**/api/v1/groups/core', async (route) => {
+  await page.route('**/api/v1/groups/core*', async (route) => {
     requests++;
     await route.fulfill(
       requests === 1

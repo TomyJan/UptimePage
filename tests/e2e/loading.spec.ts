@@ -10,7 +10,7 @@ for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 900 });
     let release!: () => void;
     const pending = new Promise<void>((resolve) => (release = resolve));
-    await page.route('**/api/v1/groups/core', async (route) => {
+    await page.route('**/api/v1/groups/core*', async (route) => {
       await pending;
       await route.fulfill({ json: groupFixture('core') });
     });
@@ -42,7 +42,7 @@ for (const width of [1280, 390]) {
     await page.emulateMedia({ colorScheme: width === 390 ? 'dark' : 'light' });
     let release!: () => void;
     const pending = new Promise<void>((resolve) => (release = resolve));
-    await page.route('**/api/v1/groups/core/monitors/m1?range=24h', async (route) => {
+    await page.route('**/api/v1/groups/core/monitors/m1?range=24h*', async (route) => {
       await pending;
       await route.fulfill({ json: detailFixture('core', 'm1', '24h') });
     });
@@ -133,7 +133,7 @@ test('failed range loading stops both animations without showing old checks as t
   page,
 }) => {
   await page.route('**/api/v1/groups/core/monitors/m1?range=*', (route) =>
-    route.request().url().endsWith('24h')
+    new URL(route.request().url()).searchParams.get('range') === '24h'
       ? route.fulfill({ json: detailFixture('core', 'm1', '24h') })
       : route.fulfill({ status: 503, json: { error: { code: 'unavailable' } } }),
   );
@@ -155,7 +155,7 @@ test('refresh keeps visible data busy and a zero-millisecond response retains it
   let release!: () => void;
   const pending = new Promise<void>((resolve) => (release = resolve));
   let requests = 0;
-  await page.route('**/api/v1/groups/core/monitors/m1?range=24h', async (route) => {
+  await page.route('**/api/v1/groups/core/monitors/m1?range=24h*', async (route) => {
     const detail = detailFixture('core', 'm1', '24h')!;
     detail.monitor.responseMs = 0;
     if (requests++ > 0) await pending;

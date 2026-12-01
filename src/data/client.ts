@@ -31,13 +31,10 @@ export function createHttpClient(basePath = '/api/v1', fetcher: typeof fetch = f
   async function request<T>(path: string, schema: z.ZodType<T>, signal: AbortSignal): Promise<T> {
     let response: Response;
     try {
-      response = await fetcher(basePath + path, {
+      const separator = path.includes('?') ? '&' : '?';
+      response = await fetcher(basePath + path + `${separator}encoding=gzip`, {
         signal,
-        headers: {
-          Accept: 'application/json',
-          // EdgeOne Makers may omit Accept-Encoding from the Cloud Function request.
-          'X-UptimePage-Accept-Encoding': 'gzip',
-        },
+        headers: { Accept: 'application/json' },
         credentials: 'same-origin',
       });
     } catch (e) {

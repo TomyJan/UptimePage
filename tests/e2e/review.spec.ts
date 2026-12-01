@@ -9,7 +9,7 @@ for (const mismatch of ['group', 'version', 'owner'] as const) {
     if (mismatch === 'group') data.groupId = 'external';
     if (mismatch === 'version') data.configVersion = 'old-version';
     if (mismatch === 'owner') data.monitors[0].groupId = 'external';
-    await page.route('**/api/v1/groups/core', (route) => route.fulfill({ json: data }));
+    await page.route('**/api/v1/groups/core*', (route) => route.fulfill({ json: data }));
     await page.goto('/');
     await expect(page.getByText('Unable to load')).toBeVisible();
     await expect(page.locator('.monitor')).toHaveCount(0);
@@ -19,7 +19,7 @@ for (const mismatch of ['group', 'version', 'owner'] as const) {
 test('initial detail rate limit keeps its scheduler and recovers at retryAt', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-10-21T12:00:00Z') });
   let requests = 0;
-  await page.route('**/api/v1/groups/core/monitors/m1?range=24h', (route) => {
+  await page.route('**/api/v1/groups/core/monitors/m1?range=24h*', (route) => {
     requests++;
     return route.fulfill(
       requests === 1
@@ -50,7 +50,7 @@ test('failed range keeps detail shell and allows returning to a successful range
 }) => {
   await page.route('**/api/v1/groups/core/monitors/m1?range=*', (route) =>
     route.fulfill(
-      route.request().url().endsWith('24h')
+      new URL(route.request().url()).searchParams.get('range') === '24h'
         ? { json: detailFixture('core', 'm1', '24h') }
         : { status: 503, json: { error: { code: 'unavailable' } } },
     ),
@@ -76,7 +76,7 @@ test('dense history uses visible separated time cells on a narrow screen', async
     state: 'operational',
     responseMs: 100,
   }));
-  await page.route('**/api/v1/groups/core', (route) => route.fulfill({ json: data }));
+  await page.route('**/api/v1/groups/core*', (route) => route.fulfill({ json: data }));
   await page.goto('/');
   await expect(page.locator('.monitor')).toHaveCount(10);
   const bars = page.locator('.monitor').first().locator('.bar.operational');
@@ -97,7 +97,7 @@ test('long public detail descriptions wrap within the viewport', async ({ page }
   await page.setViewportSize({ width: 390, height: 844 });
   const data = detailFixture('core', 'm1', '24h')!;
   data.monitor.description = 'a'.repeat(100);
-  await page.route('**/api/v1/groups/core/monitors/m1?range=24h', (route) =>
+  await page.route('**/api/v1/groups/core/monitors/m1?range=24h*', (route) =>
     route.fulfill({ json: data }),
   );
   await page.goto('/services/core/m1');
@@ -114,7 +114,7 @@ test('detail uptime exposes partial sample coverage', async ({ page }) => {
     basis: 'observed-samples',
   };
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.route('**/api/v1/groups/core/monitors/m1?range=24h', (route) =>
+  await page.route('**/api/v1/groups/core/monitors/m1?range=24h*', (route) =>
     route.fulfill({ json: data }),
   );
   await page.goto('/services/core/m1');
@@ -128,7 +128,7 @@ test('detail uptime exposes partial sample coverage', async ({ page }) => {
 test('sorted chart data uses matching chronological axis labels', async ({ page }) => {
   const data = detailFixture('core', 'm1', '24h')!;
   data.response.reverse();
-  await page.route('**/api/v1/groups/core/monitors/m1?range=24h', (route) =>
+  await page.route('**/api/v1/groups/core/monitors/m1?range=24h*', (route) =>
     route.fulfill({ json: data }),
   );
   await page.goto('/services/core/m1');
@@ -141,7 +141,7 @@ test('unknown and pending observed states use their semantic colors', async ({ p
   data.monitors[0].state = 'unknown';
   data.monitors[1].state = 'pending';
   data.monitors[1].freshness = 'fresh';
-  await page.route('**/api/v1/groups/core', (route) => route.fulfill({ json: data }));
+  await page.route('**/api/v1/groups/core*', (route) => route.fulfill({ json: data }));
   await page.goto('/');
   for (const theme of ['light', 'dark']) {
     await page.evaluate((value) => (document.documentElement.dataset.theme = value), theme);

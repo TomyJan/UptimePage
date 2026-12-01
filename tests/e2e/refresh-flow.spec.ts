@@ -16,7 +16,7 @@ test.beforeEach(async ({ page }) => {
 for (const view of ['home', 'detail'] as const) {
   const path = view === 'home' ? '/' : '/services/core/m1';
   const endpoint =
-    view === 'home' ? '**/api/v1/groups/core' : '**/api/v1/groups/core/monitors/m1?range=24h';
+    view === 'home' ? '**/api/v1/groups/core*' : '**/api/v1/groups/core/monitors/m1?range=24h*';
   const fixture = (at: string) =>
     view === 'home'
       ? groupFixture('core', 2, Date.parse(at))
@@ -137,7 +137,7 @@ test('a partial refresh preserves the prior time and identifies the failed membe
   page,
 }) => {
   let requests = 0;
-  await page.route('**/api/v1/groups/core', async (route) => {
+  await page.route('**/api/v1/groups/core*', async (route) => {
     const data = groupFixture('core', 2, Date.parse(++requests === 1 ? first : next));
     if (requests > 1) {
       data.freshness = 'stale';

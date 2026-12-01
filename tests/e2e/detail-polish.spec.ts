@@ -57,7 +57,7 @@ test('response panel height and following content move smoothly through loading 
   page,
 }) => {
   await page.route('**/api/v1/groups/core/monitors/m1?range=*', async (route) => {
-    if (route.request().url().endsWith('24h'))
+    if (new URL(route.request().url()).searchParams.get('range') === '24h')
       return route.fulfill({ json: detailFixture('core', 'm1', '24h') });
     await new Promise((resolve) => setTimeout(resolve, 220));
     return route.fulfill({ status: 503, json: { error: { code: 'unavailable' } } });
@@ -104,7 +104,7 @@ test('missing samples stay disconnected and recent events distinguish ongoing an
     { id: 'ended', state: 'down', from: '2026-10-20T10:00:00Z', until: '2026-10-20T10:15:00Z' },
     { id: 'ongoing', state: 'maintenance', from: '2026-10-21T11:00:00Z', until: null },
   ];
-  await page.route('**/api/v1/groups/core/monitors/m1?range=24h', (route) =>
+  await page.route('**/api/v1/groups/core/monitors/m1?range=24h*', (route) =>
     route.fulfill({ json: data }),
   );
   await page.goto('http://127.0.0.1:4173/services/core/m1');
@@ -136,7 +136,7 @@ test('recent events scroll inside the card after reaching its maximum height', a
     from: new Date(Date.UTC(2026, 9, 20, i % 24)).toISOString(),
     until: new Date(Date.UTC(2026, 9, 20, i % 24, 15)).toISOString(),
   }));
-  await page.route('**/api/v1/groups/core/monitors/m1?range=24h', (route) =>
+  await page.route('**/api/v1/groups/core/monitors/m1?range=24h*', (route) =>
     route.fulfill({ json: data }),
   );
   await page.goto('http://127.0.0.1:4173/services/core/m1');
@@ -238,7 +238,7 @@ test('continuous samples have no gap notice and unavailable events do not look l
   const data = detailFixture('core', 'm1', '24h')!;
   data.response = data.response.map((point) => ({ ...point, valueMs: 100 }));
   data.capabilities.events = 'unavailable';
-  await page.route('**/api/v1/groups/core/monitors/m1?range=24h', (route) =>
+  await page.route('**/api/v1/groups/core/monitors/m1?range=24h*', (route) =>
     route.fulfill({ json: data }),
   );
   await page.goto('http://127.0.0.1:4173/services/core/m1');
@@ -259,7 +259,7 @@ test('recent event cards resize smoothly when a refresh changes the incident his
     until: new Date(Date.UTC(2026, 9, 20, i, 15)).toISOString(),
   }));
   let requests = 0;
-  await page.route('**/api/v1/groups/core/monitors/m1?range=24h', (route) =>
+  await page.route('**/api/v1/groups/core/monitors/m1?range=24h*', (route) =>
     route.fulfill({ json: { ...data, events: requests++ === 0 ? events : [] } }),
   );
   await page.goto('http://127.0.0.1:4173/services/core/m1');

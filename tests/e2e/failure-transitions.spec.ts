@@ -9,7 +9,7 @@ test('a successful chart and response value fade out before unavailable content 
   let calls = 0;
   let release!: () => void;
   const pending = new Promise<void>((resolve) => (release = resolve));
-  await page.route('**/api/v1/groups/core/monitors/m1?range=24h', async (route) => {
+  await page.route('**/api/v1/groups/core/monitors/m1?range=24h&encoding=gzip*', async (route) => {
     const detail = detailFixture('core', 'm1', '24h')!;
     if (calls++ > 0) {
       await pending;
@@ -54,7 +54,7 @@ test('initial detail failure and retry animate the page height instead of replac
   let release!: () => void;
   const pending = new Promise<void>((resolve) => (release = resolve));
   let calls = 0;
-  await page.route('**/api/v1/groups/core/monitors/m1?range=24h', async (route) => {
+  await page.route('**/api/v1/groups/core/monitors/m1?range=24h*', async (route) => {
     if (calls++ === 0) {
       await pending;
       return route.fulfill({ status: 503, json: { error: { code: 'unavailable' } } });
@@ -103,7 +103,7 @@ test('reduced motion switches failure and recovery without delayed views or resi
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   let calls = 0;
-  await page.route('**/api/v1/groups/core/monitors/m1?range=24h', (route) => {
+  await page.route('**/api/v1/groups/core/monitors/m1?range=24h*', (route) => {
     const detail = detailFixture('core', 'm1', '24h')!;
     if (calls++ % 2) {
       detail.capabilities.response = 'unavailable';
@@ -173,9 +173,10 @@ test('reversing an unfinished exit restores the current opacity without flashing
   let release!: () => void;
   const pending = new Promise<void>((resolve) => (release = resolve));
   await page.route('**/api/v1/groups/core/monitors/m1?range=*', async (route) => {
-    if (route.request().url().endsWith('7d')) await pending;
+    const range = new URL(route.request().url()).searchParams.get('range');
+    if (range === '7d') await pending;
     return route.fulfill({
-      json: detailFixture('core', 'm1', route.request().url().endsWith('7d') ? '7d' : '24h'),
+      json: detailFixture('core', 'm1', range === '7d' ? '7d' : '24h'),
     });
   });
   await page.goto('/services/core/m1');

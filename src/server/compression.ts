@@ -31,18 +31,15 @@ export async function compressJsonResponse(
     !/^application\/json(?:;|$)/i.test(response.headers.get('content-type') ?? '')
   )
     return response;
-  const compressionHint = request.headers.get('x-uptimepage-accept-encoding')?.trim().toLowerCase();
+  const queryHint = new URL(request.url).searchParams.get('encoding')?.trim().toLowerCase();
   const vary = response.headers.get('vary');
   if (vary?.trim() !== '*') {
     const existing = new Set((vary ?? '').split(',').map((entry) => entry.trim().toLowerCase()));
-    const required = ['Accept-Encoding'];
-    if (compressionHint === 'gzip') required.push('X-UptimePage-Accept-Encoding');
-    const missing = required.filter((header) => !existing.has(header.toLowerCase()));
+    const missing = existing.has('accept-encoding') ? [] : ['Accept-Encoding'];
     if (missing.length)
       response.headers.set('vary', [...(vary ? [vary] : []), ...missing].join(', '));
   }
-  if (compressionHint !== 'gzip' && !acceptsGzip(request.headers.get('accept-encoding')))
-    return response;
+  if (queryHint !== 'gzip' && !acceptsGzip(request.headers.get('accept-encoding'))) return response;
   const bytes = new Uint8Array(await response.arrayBuffer());
   let compressed: Buffer | null = null;
   if (bytes.length >= 1024) {

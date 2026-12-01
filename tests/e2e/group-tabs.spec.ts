@@ -16,7 +16,7 @@ test('narrow subgroup tabs keep names and counts separate and scroll the selecte
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 840 });
-  await page.route('**/api/v1/groups/core', (route) =>
+  await page.route('**/api/v1/groups/core*', (route) =>
     route.fulfill({ json: groupFixture('core') }),
   );
   await page.goto('/');
@@ -53,7 +53,7 @@ test('the selected subgroup stays visible when asynchronously loaded counts wide
   await page.setViewportSize({ width: 320, height: 840 });
   let release!: () => void;
   const pending = new Promise<void>((resolve) => (release = resolve));
-  await page.route('**/api/v1/groups/core', async (route) => {
+  await page.route('**/api/v1/groups/core*', async (route) => {
     await pending;
     await route.fulfill({ json: groupFixture('core', 4) });
   });
@@ -77,11 +77,11 @@ test('a preceding group count keeps the active indicator aligned after navigatio
   await page.setViewportSize({ width: 1280, height: 840 });
   let release!: () => void;
   const pending = new Promise<void>((resolve) => (release = resolve));
-  await page.route('**/api/v1/groups/core', async (route) => {
+  await page.route('**/api/v1/groups/core*', async (route) => {
     await pending;
     await route.fulfill({ json: groupFixture('core', 2) });
   });
-  await page.route('**/api/v1/groups/external', (route) =>
+  await page.route('**/api/v1/groups/external*', (route) =>
     route.fulfill({ json: groupFixture('external', 2) }),
   );
   await page.goto('/');

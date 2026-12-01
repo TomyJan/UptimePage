@@ -14,7 +14,7 @@ it('encodes opaque IDs and passes cancellation to fetch', async () => {
   await expect(
     client.getMonitor('a', 'id/with space', '7d', controller.signal),
   ).rejects.toMatchObject({ code: 'not-found' });
-  expect(actual).toBe('/api/v1/groups/a/monitors/id%2Fwith%20space?range=7d');
+  expect(actual).toBe('/api/v1/groups/a/monitors/id%2Fwith%20space?range=7d&encoding=gzip');
   expect(signal).toBe(controller.signal);
 });
 it('separates identical IDs in different groups and ranges', () => {
@@ -54,16 +54,14 @@ it('loads a complete homepage in one request without per-monitor detail requests
   const groupId = publicConfig.groups[0].id;
   const group = groupFixture(groupId, 200);
   let calls = 0;
-  let compressionHint: string | null = null;
   const client = createHttpClient('/api/v1', async (input, init) => {
     calls++;
-    expect(String(input)).toBe(`/api/v1/groups/${groupId}`);
-    compressionHint = new Headers(init?.headers).get('x-uptimepage-accept-encoding');
+    expect(String(input)).toBe(`/api/v1/groups/${groupId}?encoding=gzip`);
+    expect(new Headers(init?.headers).get('x-uptimepage-accept-encoding')).toBeNull();
     return Response.json({ ...group, hydrateDetails: true });
   });
   const result = await client.getGroup(groupId, new AbortController().signal);
   expect(result.monitors).toHaveLength(200);
   expect(result.freshness).toBe('fresh');
-  expect(compressionHint).toBe('gzip');
   expect(calls).toBe(1);
 });

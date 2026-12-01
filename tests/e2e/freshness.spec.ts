@@ -15,7 +15,7 @@ for (const initialDelay of [0, 1500]) {
     page,
   }) => {
     let calls = 0;
-    await page.route('**/api/v1/groups/core', async (route) => {
+    await page.route('**/api/v1/groups/core*', async (route) => {
       const snapshot = groupFixture('core', 1);
       if (++calls > 1) snapshot.fetchedAt = '2026-10-21T12:05:00Z';
       else await delay(initialDelay);
@@ -42,10 +42,10 @@ for (const initialDelay of [0, 1500]) {
 test('cached groups and old details retain their last observation without repeated warnings', async ({
   page,
 }) => {
-  await page.route('**/api/v1/groups/core', (route) =>
+  await page.route('**/api/v1/groups/core*', (route) =>
     route.fulfill({ json: groupFixture('core', 1) }),
   );
-  await page.route('**/api/v1/groups/core/monitors/m1?range=24h', (route) =>
+  await page.route('**/api/v1/groups/core/monitors/m1?range=24h*', (route) =>
     route.fulfill({ json: detailFixture('core', 'm1', '24h') }),
   );
   await page.goto('/');
@@ -63,7 +63,7 @@ test('cached groups and old details retain their last observation without repeat
 });
 
 test('resuming a suspended page retains its last observed state', async ({ page }) => {
-  await page.route('**/api/v1/groups/core', (route) =>
+  await page.route('**/api/v1/groups/core*', (route) =>
     route.fulfill({ json: groupFixture('core', 1) }),
   );
   await page.goto('/');

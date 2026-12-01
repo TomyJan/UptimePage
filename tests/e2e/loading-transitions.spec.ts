@@ -25,7 +25,7 @@ test('visited group counts remain visible without fetching unselected groups', a
 test('a newly known count expands without snapping the tab width', async ({ page }) => {
   let release!: () => void;
   const pending = new Promise<void>((resolve) => (release = resolve));
-  await page.route('**/api/v1/groups/core', async (route) => {
+  await page.route('**/api/v1/groups/core*', async (route) => {
     await pending;
     await route.fulfill({ json: groupFixture('core') });
   });
@@ -61,7 +61,7 @@ test('home card heights animate from the measured skeleton size', async ({ page 
   data.monitors.forEach((m) => {
     m.description = 'An optional service description';
   });
-  await page.route('**/api/v1/groups/core', async (route) => {
+  await page.route('**/api/v1/groups/core*', async (route) => {
     await pending;
     await route.fulfill({ json: data });
   });
@@ -110,7 +110,7 @@ for (const reduced of [false, true]) {
       from: new Date(Date.UTC(2026, 9, 20, i)).toISOString(),
       until: new Date(Date.UTC(2026, 9, 20, i, 15)).toISOString(),
     }));
-    await page.route('**/api/v1/groups/core/monitors/m1?range=24h', async (route) => {
+    await page.route('**/api/v1/groups/core/monitors/m1?range=24h*', async (route) => {
       await pending;
       await route.fulfill({ json: detail });
     });
