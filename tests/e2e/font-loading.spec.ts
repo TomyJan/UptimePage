@@ -16,6 +16,17 @@ test('loads one MiSans weight and lets the browser synthesize heavier text', asy
   expect(stylesheets).toEqual(['400.css']);
 });
 
+test('preconnects to the MiSans stylesheet and font origins', async ({ page }) => {
+  await page.goto('/');
+  const preconnects = await page
+    .locator('link[rel="preconnect"]')
+    .evaluateAll((links) => links.map((link) => new URL((link as HTMLLinkElement).href).origin));
+  expect(preconnects).toEqual(['https://cdn.amoe.cc', 'https://cdn-file.hyperos.mi.com']);
+  await expect(
+    page.locator('link[rel="preconnect"][href="https://cdn-file.hyperos.mi.com"][crossorigin]'),
+  ).toHaveCount(1);
+});
+
 test('a stalled font stylesheet does not block the app or data loading', async ({ page }) => {
   let release!: () => void;
   const pending = new Promise<void>((resolve) => (release = resolve));
