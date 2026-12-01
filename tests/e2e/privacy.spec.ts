@@ -25,14 +25,17 @@ test('both privacy entry points work and acknowledgment survives navigation and 
   await expect(notice).toHaveCount(0);
 });
 
-test('first-visit notice does not wait for the optional MiSans web font', async ({ page }) => {
+test('first-visit notice keeps the site font while it loads asynchronously', async ({ page }) => {
   await page.addInitScript(() => localStorage.removeItem('uptimepage.privacy-notice'));
   await page.goto('/');
   const notice = page.getByRole('region', { name: 'Cookie & privacy' });
   await expect(notice).toBeVisible();
-  await expect
-    .poll(() => notice.evaluate((node) => getComputedStyle(node).fontFamily))
-    .toContain('system-ui');
+  const fonts = await page.evaluate(() => ({
+    notice: getComputedStyle(document.querySelector('.privacy-notice')!).fontFamily,
+    body: getComputedStyle(document.body).fontFamily,
+  }));
+  expect(fonts.notice).toBe(fonts.body);
+  expect(fonts.body).toContain('MiSans');
 });
 
 test('page transitions keep the privacy notice visually above the page', async ({ page }) => {

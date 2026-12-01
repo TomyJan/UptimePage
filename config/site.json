@@ -4,7 +4,7 @@
   },
   "site": {
     "name": "TomyJan 服务状态",
-    "logo": "https://cdn.tomys.top/common/img/favicon_192.png",
+    "logo": "/images/tomyjan-mark.webp",
     "nav": [
       {
         "label": {
@@ -38,7 +38,7 @@
         "en": "Self-hosted Monitoring",
         "zh-CN": "自建监控"
       },
-      "logo": "https://cdn.tomys.top/common/img/favicon_192.png",
+      "logo": "/images/tomyjan-mark.webp",
       "source": {
         "type": "peekaping",
         "baseUrl": "https://monitor.amoe.cc",
