@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { groupFixture } from '../../src/demo/fixtures.ts';
 import { publicConfig } from '../../src/data/config.ts';
 
-test.use({ baseURL: process.env.PLAYWRIGHT_BASE_URL ?? 'http://127.0.0.1:5173' });
+test.use({ baseURL: process.env.UPTIMEPAGE_TEST_URL ?? 'http://127.0.0.1:4173' });
 
 test('keeps monitor-row resize observers limited to rows that need an entrance height', async ({
   page,

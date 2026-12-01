@@ -46,13 +46,21 @@ export function GroupTabs({
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(measure);
     };
+    const onCountTransition = (event: TransitionEvent) => {
+      if (event.target instanceof Element && event.target.matches('.count-shell'))
+        scheduleMeasure();
+    };
     measure();
     const observer = new ResizeObserver(scheduleMeasure);
     observer.observe(container);
+    container.addEventListener('transitionend', onCountTransition);
+    container.addEventListener('transitioncancel', onCountTransition);
     document.fonts.addEventListener('loadingdone', scheduleMeasure);
     return () => {
       observer.disconnect();
       cancelAnimationFrame(frame);
+      container.removeEventListener('transitionend', onCountTransition);
+      container.removeEventListener('transitioncancel', onCountTransition);
       document.fonts.removeEventListener('loadingdone', scheduleMeasure);
     };
   }, [selected, locale, sub, itemIds, countKey]);

@@ -7,6 +7,7 @@ import { createHash } from 'node:crypto';
 import { limitSourceFetch } from './concurrency.ts';
 import { RequestTiming } from './timing.ts';
 import type { ResponseCache } from './cache.ts';
+import { compressJsonResponse } from './compression.ts';
 
 function originFingerprint(origin: string) {
   return createHash('sha256').update(origin).digest('hex').slice(0, 12);
@@ -21,7 +22,8 @@ export function createCloudApiHandler(config: ServerConfig) {
   const sourceFetch = limitSourceFetch((input, init) => fetch(input, init));
   return async (context: FunctionContext): Promise<Response> => {
     const timing = new RequestTiming();
-    const finish = (response: Response) => {
+    const finish = async (input: Response) => {
+      const response = await compressJsonResponse(context.request, input);
       response.headers.set('server-timing', timing.header());
       response.headers.set('x-uptimepage-source-requests', String(timing.upstreamRequests));
       console.info(
@@ -125,7 +127,7 @@ export function createCloudApiHandler(config: ServerConfig) {
           ...Array.from(diagnostics, ([operation, result]) => `${operation}:${result}`),
         ].join(',') + (secret ? '' : ',unconfigured'),
       );
-      return finish(response);
+      return await finish(response);
     } catch {
       return finish(errorResponse('unavailable', null, { reason: 'internal', stage: 'runtime' }));
     }

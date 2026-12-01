@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { groupFixture } from '../../src/demo/fixtures.ts';
 
-test.use({ baseURL: 'http://127.0.0.1:4173' });
+test.use({ baseURL: process.env.UPTIMEPAGE_TEST_URL ?? 'http://127.0.0.1:4173' });
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {

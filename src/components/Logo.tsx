@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 export function Logo({
   src,
@@ -16,15 +16,38 @@ export function Logo({
   );
 }
 function LogoContents({ src, name }: { src: string | null; name: string }) {
-  const [loaded, setLoaded] = useState(false);
+  const [loaded, setLoaded] = useState(false),
+    [nearViewport, setNearViewport] = useState(false),
+    target = useRef<HTMLImageElement>(null);
+  useEffect(() => {
+    setLoaded(false);
+    setNearViewport(false);
+    if (!src) return;
+    const image = target.current;
+    if (!image || !('IntersectionObserver' in window)) {
+      setNearViewport(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry?.isIntersecting) return;
+        setNearViewport(true);
+        observer.disconnect();
+      },
+      { rootMargin: '320px 0px' },
+    );
+    observer.observe(image);
+    return () => observer.disconnect();
+  }, [src]);
   return (
     <>
       {src && (
         <img
+          ref={target}
           className="logo-image"
-          src={src}
+          src={nearViewport ? src : undefined}
           alt=""
-          loading="lazy"
+          loading={nearViewport ? 'eager' : 'lazy'}
           decoding="async"
           data-loaded={loaded}
           onLoad={() => setLoaded(true)}

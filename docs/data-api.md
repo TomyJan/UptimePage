@@ -62,6 +62,8 @@ GET /api/v1/groups/:groupId/monitors/:monitorId?range=24h|7d|30d
 
 `periodUptime` 和 `averageResponse` 对应所选范围，`monitor.uptime24h` 始终保留首页的 24 小时口径。最新响应显示实际检查时间，时间显示到秒；检查周期自动换算为天、小时、分钟、秒。
 
+云函数对至少 1 KiB 的 JSON 响应协商 gzip（客户端需声明 `Accept-Encoding: gzip`）；小响应保持原样。压缩只发生在 HTTP 返回阶段，不改变运行时缓存内容、JSON 契约或 `no-store` 策略。
+
 首页使用 `home-v1` 精简契约（[home.ts](../src/shared/home.ts)）：每项历史为最多 48 个等宽 `[状态, 响应毫秒或 null]`，时间范围统一由 `fetchedAt` 向前 24 小时推导；分组身份、子组归属和可用率时间范围不在每项中重复。响应毫秒保留两位小数，省略详情专用字段。浏览器解码后仍使用统一展示模型。
 
 首页每项和详情的 `monitor` 均可包含 `url`；没有合法链接或全部所属子组禁止展示时省略。继承规则见[监控链接](configuration.md#监控链接)。复用现有上游监控请求，不额外查询网站。
