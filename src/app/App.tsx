@@ -9,7 +9,7 @@ const MonitorPage = lazy(() =>
 );
 import { StatusPage } from '../features/status/StatusPage.tsx';
 import { useEffect } from 'react';
-import { BrowserRouter, Link, Route, Routes } from 'react-router';
+import { BrowserRouter, Link, Route, Routes, useLocation } from 'react-router';
 import { Activity } from 'lucide-react';
 import { usePublicConfig } from '../data/config.ts';
 import { PreferencesMenu } from '../features/preferences/PreferencesMenu.tsx';
@@ -20,6 +20,10 @@ import { Footer } from '../components/Footer.tsx';
 import { ResourceBoundary, ResourceNotice } from './ResourceRecovery.tsx';
 import { PrivacyPage } from '../features/privacy/PrivacyPage.tsx';
 import { CookieNotice } from '../features/privacy/CookieNotice.tsx';
+import { usePrivacyCopy } from '../features/privacy/copy.ts';
+import discoveryConfig from '../../.generated/discovery-config.ts';
+import { setPageMetadata } from './metadata.ts';
+import { publicPages } from '../shared/public-pages.ts';
 import '../features/privacy/privacy.css';
 export function Unavailable() {
   const t = useCopy();
@@ -52,12 +56,9 @@ export function App({
     media.addEventListener('change', sync);
     return () => media.removeEventListener('change', sync);
   }, [preferences.theme]);
-  useEffect(() => {
-    document.documentElement.lang = locale;
-    document.title = localize(publicConfig.site.name, locale);
-  }, [locale, publicConfig.site.name]);
   return (
     <BrowserRouter>
+      <DocumentMetadata />
       <a className="skip" href="#main">
         {t('skip')}
       </a>
@@ -87,8 +88,8 @@ export function App({
         <ResourceNotice />
         <ResourceBoundary editorUnavailable={editorUnavailable}>
           <Routes>
-            <Route path="/" element={<StatusPage />} />
-            <Route path="/privacy" element={<PrivacyPage />} />
+            <Route path={publicPages.home} element={<StatusPage />} />
+            <Route path={publicPages.privacy} element={<PrivacyPage />} />
             <Route
               path="/services/:groupId/:monitorId"
               element={
@@ -114,4 +115,41 @@ export function App({
       {children}
     </BrowserRouter>
   );
+}
+
+function DocumentMetadata() {
+  const publicConfig = usePublicConfig();
+  const { locale } = usePreferences();
+  const location = useLocation();
+  const privacy = usePrivacyCopy();
+  useEffect(() => {
+    const name = localize(publicConfig.site.name, locale);
+    const path = location.pathname.length > 1 ? location.pathname.replace(/\/+$/, '') : '/';
+    const detail = /^\/services\/[^/]+\/[^/]+$/.test(path);
+    const known = path === publicPages.home || path === publicPages.privacy || detail;
+    const title = path === publicPages.privacy ? `${privacy.title} | ${name}` : name;
+    const description =
+      path === publicPages.privacy
+        ? privacy.introduction
+        : locale === 'zh-CN'
+          ? `${name}：公开展示已配置服务的当前状态和来源提供的历史数据。`
+          : `${name}: current service status and source-provided history.`;
+    document.documentElement.lang = locale;
+    const editorSession = new URLSearchParams(location.search).get('configeditor') === 'on';
+    setPageMetadata({
+      title,
+      description,
+      siteUrl: discoveryConfig.siteUrl,
+      canonicalPath: known ? path : null,
+      indexable: known && !editorSession,
+    });
+  }, [
+    locale,
+    location.pathname,
+    location.search,
+    privacy.introduction,
+    privacy.title,
+    publicConfig.site.name,
+  ]);
+  return null;
 }

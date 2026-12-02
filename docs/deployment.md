@@ -30,15 +30,20 @@ Makers 需从仓库构建并部署 `dist/`、`cloud-functions/`、`edge-function
 
 ## 环境变量
 
-| 变量                       | 作用域     | 用途                                                             |
-| -------------------------- | ---------- | ---------------------------------------------------------------- |
-| `PEEKAPING_API_KEY`        | 函数运行时 | Peekaping API Key，变量名可通过 `source.apiKeyEnv` 自定义        |
-| `UPTIMEROBOT_API_KEY`      | 函数运行时 | 能读取所选监控的 UptimeRobot API Key，同样可自定义变量名         |
-| `UPTIMEPAGE_CONFIG_EDITOR` | 构建       | 精确设为 `true` 才编译编辑器，默认不编译                         |
-| `UPTIMEPAGE_CONFIG`        | 构建       | 配置 JSON 的 HTTPS 直链；也支持本地文件路径                      |
-| `UPTIMEPAGE_COMMIT`        | 构建       | 可选覆盖构建提交 hash；未设置时从 Git 读取，均不可用时显示 `dev` |
+| 变量                       | 作用域     | 用途                                                                                            |
+| -------------------------- | ---------- | ----------------------------------------------------------------------------------------------- |
+| `PEEKAPING_API_KEY`        | 函数运行时 | Peekaping API Key，变量名可通过 `source.apiKeyEnv` 自定义                                       |
+| `UPTIMEROBOT_API_KEY`      | 函数运行时 | 能读取所选监控的 UptimeRobot API Key，同样可自定义变量名                                        |
+| `UPTIMEPAGE_CONFIG_EDITOR` | 构建       | 精确设为 `true` 才编译编辑器，默认不编译                                                        |
+| `UPTIMEPAGE_CONFIG`        | 构建       | 配置 JSON 的 HTTPS 直链；也支持本地文件路径                                                     |
+| `UPTIMEPAGE_COMMIT`        | 构建       | 可选覆盖构建提交 hash；未设置时从 Git 读取，均不可用时显示 `dev`                                |
+| `UPTIMEPAGE_SITE_URL`      | 构建       | 规范 HTTPS origin；默认 `https://status.tomys.top`，用于 canonical、robots、sitemap 与 llms.txt |
 
 只设置实际使用的来源密钥，确保相应生产 / 预览环境的云函数和边缘函数均可读取。密钥不写入 JSON，不使用 `VITE_` 前缀。更改配置或环境变量后重新部署。
+
+构建会从 `UPTIMEPAGE_SITE_URL` 生成 `robots.txt`、`sitemap.xml`、`llms.txt`、隐私页独立 HTML 和首页元信息。sitemap 收录首页与隐私政策；`llms.txt` 链接各分组的公开 JSON 数据。监控详情成员在运行时确定，因此不写入静态清单；详情页在客户端取得有效数据后设置页面元信息。详情深链接的原始 HTML 仍是 SPA 首页模板，爬虫若不执行 JavaScript，将看不到单条监控标题和 canonical；独立生成这类页面需要运行时读取分组数据，目前不为此增加请求延迟。
+
+EdgeOne Makers 的 SPA 回退会让未知前端路径返回应用 HTML（HTTP 200）；客户端会将未知路由标为 `noindex,nofollow` 并移除 canonical。要返回真正的 HTTP 404，需要在运行时验证详情路径，会额外增加函数请求与监控来源读取。
 
 KV 非必需。如需跨实例缓存，创建命名空间并绑定变量，再设置 `cache.kvBinding`，见 [KV 配置](configuration.md#可选-kv)。它是资源绑定，不是普通文本环境变量，无需额外缓存密钥。
 

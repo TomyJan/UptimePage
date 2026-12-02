@@ -2,6 +2,7 @@ import { createServer, type Server } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { afterEach, expect, it } from 'vitest';
 import { verifyDeployment } from '../../scripts/deployment-checks.ts';
+import { renderHeadMetadata, renderPrivacyDocument } from '../../scripts/discovery.ts';
 import { handleApi } from '../../src/server/api.ts';
 import { config, fetcher } from '../fixtures/server.ts';
 
@@ -30,13 +31,35 @@ type Mode =
   | 'external-preload'
   | 'external-stylesheet'
   | 'credential-asset'
-  | 'broken-cache-bridge';
+  | 'broken-cache-bridge'
+  | 'discovery-html';
 async function serve(mode: Mode = 'ok') {
   const server = createServer(async (req, res) => {
     const origin = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
     const url = new URL(req.url!, origin);
     let response: Response;
-    if (url.pathname === '/_uptimepage/cache') {
+    if (['/robots.txt', '/sitemap.xml', '/llms.txt'].includes(url.pathname)) {
+      if (mode === 'discovery-html') {
+        response = new Response('<!doctype html><title>UptimePage</title>', {
+          headers: { 'content-type': 'text/html; charset=utf-8' },
+        });
+      } else if (url.pathname === '/robots.txt') {
+        response = new Response(
+          `User-agent: *\nAllow: /\nUser-agent: Googlebot\nAllow: /\nUser-agent: OAI-SearchBot\nAllow: /\nUser-agent: Claude-SearchBot\nAllow: /\nUser-agent: PerplexityBot\nAllow: /\nUser-agent: GPTBot\nAllow: /\nUser-agent: ClaudeBot\nAllow: /\nUser-agent: Google-Extended\nAllow: /\nUser-agent: ChatGPT-User\nAllow: /\nUser-agent: Claude-User\nAllow: /\nUser-agent: Perplexity-User\nAllow: /\nSitemap: ${origin}/sitemap.xml\n`,
+          { headers: { 'content-type': 'text/plain; charset=utf-8' } },
+        );
+      } else if (url.pathname === '/sitemap.xml') {
+        response = new Response(
+          `<?xml version="1.0" encoding="UTF-8"?><urlset><url><loc>${origin}/</loc></url><url><loc>${origin}/privacy</loc></url></urlset>`,
+          { headers: { 'content-type': 'application/xml; charset=utf-8' } },
+        );
+      } else {
+        response = new Response(
+          `# Core\n\n> Public status page.\n\n- [Status page](${origin}/)\n- [Privacy policy](${origin}/privacy)\n\n- [core data](${origin}/api/v1/groups/core)`,
+          { headers: { 'content-type': 'text/plain; charset=utf-8' } },
+        );
+      }
+    } else if (url.pathname === '/_uptimepage/cache') {
       response =
         mode === 'broken-cache-bridge'
           ? new Response('Error return from script', { status: 545 })
@@ -83,7 +106,13 @@ async function serve(mode: Mode = 'ok') {
       response = new Response('console.log("app")', {
         headers: { 'content-type': 'text/javascript' },
       });
-    } else {
+    } else if (
+      url.pathname === '/' ||
+      url.pathname === '/privacy' ||
+      url.pathname === '/privacy/' ||
+      url.pathname.startsWith('/services/') ||
+      (mode === 'html-api' && url.pathname.startsWith('/api/'))
+    ) {
       const appScript =
         mode === 'external-script'
           ? 'https://cdn.example.com/app.js'
@@ -96,17 +125,35 @@ async function serve(mode: Mode = 'ok') {
         mode === 'external-preload'
           ? 'https://cdn.example.com/validation.js'
           : '/assets/validation.js';
-      const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8')
+      const source = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
+      const html = source
+        .replace(
+          /<!-- UPTIMEPAGE_DISCOVERY_META_START -->[\s\S]*?<!-- UPTIMEPAGE_DISCOVERY_META_END -->/,
+          renderHeadMetadata(origin, 'Test status'),
+        )
         .replace('/src/main.tsx', appScript)
         .replace(
           '</head>',
           `<link rel="stylesheet" href="${stylesheet}"><link rel="modulepreload" href="${preload}"></head>`,
         );
-      response = new Response(html, {
+      const document =
+        url.pathname === '/privacy' || url.pathname === '/privacy/'
+          ? renderPrivacyDocument(source, origin, 'Test status')
+              .replace('/src/main.tsx', appScript)
+              .replace(
+                '</head>',
+                `<link rel="stylesheet" href="${stylesheet}"><link rel="modulepreload" href="${preload}"></head>`,
+              )
+          : html;
+      response = new Response(document, {
         status: mode === 'broken-deep-link' && url.pathname.startsWith('/services/') ? 404 : 200,
         headers: { 'content-type': 'text/html' },
       });
-    }
+    } else
+      response = new Response('Not found', {
+        status: 404,
+        headers: { 'content-type': 'text/plain; charset=utf-8' },
+      });
     res.writeHead(response.status, Object.fromEntries(response.headers));
     res.end(await response.text());
   });
@@ -120,6 +167,8 @@ it('checks actual app HTML with its optional external font, API, deep routes and
   expect(report.checks).toEqual(
     expect.arrayContaining([
       'Homepage and assets',
+      'Privacy page metadata and static content',
+      'robots.txt, sitemap.xml and llms.txt',
       'Unknown group rejected',
       'Unsigned cache requests rejected',
       'core: snapshot',
@@ -150,6 +199,7 @@ it.each([
   ['external-preload', /same-origin/],
   ['external-stylesheet', /same-origin/],
   ['credential-asset', /same-origin/],
+  ['discovery-html', /robots\.txt.*Content-Type/i],
 ] as const)('fails deployment validation for %s', async (mode, reason) => {
   await expect(verifyDeployment(await serve(mode), publicConfig)).rejects.toThrow(reason);
 });

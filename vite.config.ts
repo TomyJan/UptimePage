@@ -10,6 +10,7 @@ export default defineConfig({
   },
   plugins: [react(), tailwind()],
   build: {
+    outDir: process.env.UPTIMEPAGE_BUILD_DIR ?? 'dist',
     sourcemap: false,
     rolldownOptions: {
       output: {

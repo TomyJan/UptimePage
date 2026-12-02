@@ -5,7 +5,9 @@ import { scanPublicBuild } from './public-build-scan.ts';
 const root = process.cwd();
 await mkdir('work', { recursive: true });
 const scratch = await mkdtemp(resolve('work/public-build-'));
-const generatedFiles = ['public', 'server'].map((name) => resolve(`.generated/${name}-config.ts`));
+const generatedFiles = ['public', 'server', 'discovery'].map((name) =>
+  resolve(`.generated/${name}-config.ts`),
+);
 const originals = await Promise.all(generatedFiles.map((path) => readFile(path).catch(() => null)));
 const forbidden = [
   'private.example.test',
@@ -42,7 +44,7 @@ try {
     await new Promise<void>((done, fail) => {
       const child = spawn(
         pnpmIsScript ? process.execPath : pnpm,
-        [...(pnpmIsScript ? [pnpm] : []), 'run', 'build', '--outDir', output],
+        [...(pnpmIsScript ? [pnpm] : []), 'run', 'build'],
         {
           cwd: root,
           stdio: 'inherit',
@@ -51,6 +53,8 @@ try {
             UPTIMEPAGE_CONFIG: config,
             VITE_DEMO: 'true',
             UPTIMEPAGE_CONFIG_EDITOR: enabled ? 'true' : 'false',
+            UPTIMEPAGE_BUILD_DIR: output,
+            UPTIMEPAGE_SITE_URL: 'https://public-build.example.test',
           },
         },
       );
@@ -65,6 +69,18 @@ try {
         ? forbidden.filter((value) => value !== 'apiKeyEnv')
         : [...forbidden, 'UPTIMEPAGE_CONFIG_EDITOR_ONLY', 'ce-panel', 'peekaping.example.com'],
     );
+    const discovery = await Promise.all(
+      ['robots.txt', 'sitemap.xml', 'llms.txt'].map((name) => readFile(join(output, name), 'utf8')),
+    );
+    const privacyHtml = await readFile(join(output, 'privacy.html'), 'utf8');
+    if (
+      !discovery[0].includes('Sitemap: https://public-build.example.test/sitemap.xml') ||
+      !discovery[1].includes('<loc>https://public-build.example.test/</loc>') ||
+      !discovery[2].includes('https://public-build.example.test/privacy') ||
+      !privacyHtml.includes('href="https://public-build.example.test/privacy"') ||
+      !privacyHtml.includes('This policy applies to the public status pages on this website.')
+    )
+      throw new Error('Discovery files or static privacy page are missing canonical public URLs');
     console.log(
       `${enabled ? 'Editor-enabled' : 'Default'} public build isolation verified (including VITE_DEMO=true).`,
     );

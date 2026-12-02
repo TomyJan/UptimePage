@@ -5,6 +5,7 @@ import { promisify } from 'node:util';
 import { splitConfig } from '../config/schema.ts';
 import { buildMetadata } from './build-metadata.ts';
 import { readConfig } from './config-source.ts';
+import { normalizeSiteUrl } from './discovery.ts';
 const execFileAsync = promisify(execFile);
 function canonical(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
@@ -16,6 +17,7 @@ function canonical(value: unknown): string {
   return JSON.stringify(value);
 }
 const config = await readConfig();
+const siteUrl = normalizeSiteUrl(process.env.UPTIMEPAGE_SITE_URL ?? 'https://status.tomys.top');
 const version = createHash('sha256').update(canonical(config)).digest('hex');
 let commit = process.env.UPTIMEPAGE_COMMIT?.trim() ?? '';
 if (!commit) {
@@ -27,6 +29,11 @@ if (!commit) {
 }
 const { publicConfig, serverConfig } = splitConfig(config, version, buildMetadata(commit));
 await mkdir('.generated', { recursive: true });
+const siteName = typeof config.site.name === 'string' ? config.site.name : config.site.name.en;
+await writeFile(
+  '.generated/discovery-config.ts',
+  `// Generated; do not edit.\nexport default ${JSON.stringify({ siteUrl, siteName, groupIds: publicConfig.groups.map((group) => group.id) }, null, 2)};\n`,
+);
 for (const [name, data] of [
   ['public', publicConfig],
   ['server', serverConfig],

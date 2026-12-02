@@ -20,10 +20,11 @@ const config = (name: string) => ({
     },
   ],
 });
-async function generate(path?: string, preload?: string) {
+async function generate(path?: string, preload?: string, siteUrl?: string) {
   const env: NodeJS.ProcessEnv = { ...process.env, UPTIMEPAGE_COMMIT: 'aabbccd' + '1'.repeat(33) };
   delete env.UPTIMEPAGE_CONFIG;
   if (path !== undefined) env.UPTIMEPAGE_CONFIG = path;
+  if (siteUrl !== undefined) env.UPTIMEPAGE_SITE_URL = siteUrl;
   await run(
     process.execPath,
     [...(preload ? ['--import', pathToFileURL(preload).href] : []), generator],
@@ -42,6 +43,21 @@ afterEach(async () => {
 
 it('builds with the default when no actual configuration exists', async () => {
   expect(await generate()).toContain('"name": "Default site"');
+  expect(await readFile(join(root, '.generated/discovery-config.ts'), 'utf8')).toContain(
+    'https://status.tomys.top',
+  );
+});
+it('uses the configured canonical site origin for discovery output', async () => {
+  await generate(undefined, undefined, 'https://status.example.test/');
+  const output = await readFile(join(root, '.generated/discovery-config.ts'), 'utf8');
+  expect(output).toContain('https://status.example.test');
+  expect(output).toContain('Default site');
+  expect(output).toContain('"groupIds": [\n    "core"\n  ]');
+});
+it('rejects a non-origin or insecure canonical URL', async () => {
+  await expect(generate(undefined, undefined, 'http://status.example.test')).rejects.toThrow(
+    'UPTIMEPAGE_SITE_URL must be an HTTPS origin',
+  );
 });
 it('uses the actual configuration as a complete replacement for the default', async () => {
   await writeFile(join(root, 'config/site.json'), JSON.stringify(config('Actual site')));

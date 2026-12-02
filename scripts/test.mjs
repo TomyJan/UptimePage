@@ -9,7 +9,9 @@ const pnpm = process.env.npm_execpath;
 if (!pnpm) throw new Error('Run tests through pnpm test or pnpm run test:e2e');
 const script = /\.(?:c|m)?js$/i.test(pnpm);
 const env = { ...process.env, UPTIMEPAGE_CONFIG: resolve('config/default.json') };
-const generated = ['public', 'server'].map((name) => resolve(`.generated/${name}-config.ts`));
+const generated = ['public', 'server', 'discovery'].map((name) =>
+  resolve(`.generated/${name}-config.ts`),
+);
 const originals = await Promise.all(
   generated.map(async (path) => {
     try {

@@ -119,6 +119,21 @@ export async function verifyDeployment(
     );
     return moduleAssets(await response.text());
   }
+  async function textFile(path: string, types: RegExp): Promise<string> {
+    const response = await request(path);
+    ensure(response.status === 200, `${path}: expected HTTP 200`);
+    const contentType = response.headers.get('content-type') ?? '';
+    ensure(
+      types.test(contentType),
+      `${path}: unexpected Content-Type ${contentType || '(missing)'}`,
+    );
+    const text = await response.text();
+    ensure(
+      !text.trimStart().toLowerCase().startsWith('<!doctype html'),
+      `${path}: received SPA HTML`,
+    );
+    return text;
+  }
   async function rejected(path: string, code: string, status: number, method = 'GET') {
     const body = await json(path, status, method);
     ensure(
@@ -133,6 +148,49 @@ export async function verifyDeployment(
     );
   }
   const assets = await html('/');
+  const robots = await textFile('/robots.txt', /^text\/plain(?:;|$)/i);
+  ensure(robots.includes(`Sitemap: ${base.origin}/sitemap.xml`), 'robots.txt: missing sitemap URL');
+  ensure(
+    robots.includes('User-agent: *') && robots.includes('Allow: /'),
+    'robots.txt: public pages are not allowed',
+  );
+  for (const userAgent of [
+    'Googlebot',
+    'OAI-SearchBot',
+    'Claude-SearchBot',
+    'PerplexityBot',
+    'GPTBot',
+    'ClaudeBot',
+    'Google-Extended',
+  ])
+    ensure(
+      robots.includes(`User-agent: ${userAgent}\nAllow: /`),
+      `robots.txt: ${userAgent} is not allowed`,
+    );
+  const sitemap = await textFile('/sitemap.xml', /^(?:application|text)\/xml(?:;|$)/i);
+  ensure(
+    sitemap.startsWith('<?xml') &&
+      /<urlset\b/.test(sitemap) &&
+      sitemap.includes(`<loc>${base.origin}/</loc>`) &&
+      sitemap.includes(`<loc>${base.origin}/privacy</loc>`),
+    'sitemap.xml: invalid XML or missing canonical public URLs',
+  );
+  const llms = await textFile(
+    '/llms.txt',
+    /^(?:text\/(?:plain|markdown)|text\/x-markdown)(?:;|$)/i,
+  );
+  ensure(
+    /^# .+/m.test(llms) &&
+      llms.includes(`](${base.origin}/)`) &&
+      llms.includes(`](${base.origin}/privacy)`),
+    'llms.txt: missing title or public route links',
+  );
+  for (const group of config.groups)
+    ensure(
+      llms.includes(`(${base.origin}/api/v1/groups/${encodeURIComponent(group.id)})`),
+      `llms.txt: missing public data link for group ${group.id}`,
+    );
+  checks.push('robots.txt, sitemap.xml and llms.txt');
   const buildAssets: Asset[] = requiredAssets.map((path) => ({
     path,
     kind: /\.css$/i.test(path) ? 'CSS' : 'JavaScript',
@@ -149,6 +207,24 @@ export async function verifyDeployment(
     );
   }
   checks.push('Homepage and assets');
+  const privacyResponse = await request('/privacy');
+  ensure(
+    privacyResponse.status === 200 &&
+      /text\/html/i.test(privacyResponse.headers.get('content-type') ?? ''),
+    '/privacy: expected a static HTML document',
+  );
+  const privacyHtml = await privacyResponse.text();
+  ensure(
+    privacyHtml.includes(`<link rel="canonical" href="${base.origin}/privacy" />`) &&
+      privacyHtml.includes('How this website handles information when you visit.') &&
+      privacyHtml.includes('This policy applies to the public status pages on this website.'),
+    '/privacy: response HTML is missing route metadata or readable policy content',
+  );
+  ensure(
+    JSON.stringify(moduleAssets(privacyHtml)) === JSON.stringify(assets),
+    '/privacy: static HTML loads different app assets',
+  );
+  checks.push('Privacy page metadata and static content');
   for (const method of ['GET', 'POST'])
     await rejected('/_uptimepage/cache', 'not-found', 404, method);
   checks.push('Unsigned cache requests rejected');

@@ -8,7 +8,15 @@
   },
   "rewrites": [
     {
-      "source": "/*",
+      "source": "/privacy",
+      "destination": "/privacy.html"
+    },
+    {
+      "source": "/privacy/",
+      "destination": "/privacy.html"
+    },
+    {
+      "source": "/services/*",
       "destination": "/index.html"
     }
   ]

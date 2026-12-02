@@ -24,6 +24,8 @@ import { ResponseChart } from './ResponseChart.tsx';
 import { MonitorLayout, MonitorToolbar } from './MonitorLayout.tsx';
 import { ChartLoading, HistoryLoading } from '../../components/Loading.tsx';
 import { AnimatedHeight } from '../../components/AnimatedHeight.tsx';
+import discoveryConfig from '../../../.generated/discovery-config.ts';
+import { setPageMetadata } from '../../app/metadata.ts';
 export function MonitorPage() {
   const { groupId = '', monitorId = '' } = useParams();
   return <MonitorContent key={`${groupId}:${monitorId}`} groupId={groupId} monitorId={monitorId} />;
@@ -64,13 +66,7 @@ function MonitorContent({ groupId, monitorId }: { groupId: string; monitorId: st
 
   const refresh = useSnapshotRefresh(q, `${groupId}:${monitorId}:${range}`, data ?? undefined);
   const refreshControl = <RefreshControl {...refresh} />;
-  if (!publicConfig.groups.some((g) => g.id === groupId) || denied)
-    return (
-      <>
-        {back}
-        <div className="empty">{t('notFound')}</div>
-      </>
-    );
+  const routeDenied = !publicConfig.groups.some((g) => g.id === groupId) || denied;
   const failed = !data && q.isError;
   const d = data,
     windowFrom = data
@@ -79,6 +75,51 @@ function MonitorContent({ groupId, monitorId }: { groupId: string; monitorId: st
     name = d ? localize(d.monitor.name, locale) : '';
   const rangeError = q.isError && (!q.data || data?.range !== range);
   const rangeLoading = !rangeError && (q.isPlaceholderData || data?.range !== range);
+  const notFound = t('notFound');
+  useEffect(() => {
+    const siteName = localize(publicConfig.site.name, locale);
+    if (!group || routeDenied || failed) {
+      setPageMetadata({
+        title: `${notFound} | ${siteName}`,
+        description: notFound,
+        siteUrl: discoveryConfig.siteUrl,
+        canonicalPath: null,
+        indexable: false,
+      });
+      return;
+    }
+    if (!d) return;
+    const description = d.monitor.description
+      ? localize(d.monitor.description, locale)
+      : locale === 'zh-CN'
+        ? `${name} 的公开状态与历史监控信息。`
+        : `Public status and historical monitoring information for ${name}.`;
+    setPageMetadata({
+      title: `${name} | ${siteName}`,
+      description,
+      siteUrl: discoveryConfig.siteUrl,
+      canonicalPath: `/services/${encodeURIComponent(groupId)}/${encodeURIComponent(monitorId)}`,
+      indexable: true,
+    });
+  }, [
+    d,
+    failed,
+    group,
+    groupId,
+    locale,
+    monitorId,
+    name,
+    notFound,
+    publicConfig.site.name,
+    routeDenied,
+  ]);
+  if (routeDenied)
+    return (
+      <>
+        {back}
+        <div className="empty">{t('notFound')}</div>
+      </>
+    );
   const chartState = rangeError
     ? 'error'
     : rangeLoading
