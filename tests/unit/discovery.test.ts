@@ -42,8 +42,11 @@ describe('search discovery files', () => {
     expect(files.sitemap).toContain(`<loc>https://status.example.test${publicPages.privacy}</loc>`);
     expect(files.sitemap).not.toMatch(/<lastmod>|\?g=|\/services\//);
     expect(files.llms).toContain('# Example Status');
+    expect(files.llms).toContain('Base URL: https://status.example.test/');
     expect(files.llms).toContain('[状态页](https://status.example.test/)');
     expect(files.llms).toContain('[隐私政策](https://status.example.test/privacy)');
+    expect(files.llms).toContain('[robots.txt](https://status.example.test/robots.txt)');
+    expect(files.llms).toContain('[sitemap.xml](https://status.example.test/sitemap.xml)');
     expect(files.llms).toContain('[core 数据](https://status.example.test/api/v1/groups/core)');
     expect(files.llms).toContain(
       '[external group 数据](https://status.example.test/api/v1/groups/external%20group)',

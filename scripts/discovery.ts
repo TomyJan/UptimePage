@@ -96,13 +96,13 @@ export function createDiscoveryFiles(origin: string, siteName: string, groupIds:
   const safeName = siteName.replace(/[\r\n]+/g, ' ').trim();
   const group = (userAgent: string) => `User-agent: ${userAgent}\nAllow: /\n`;
   const robots = `# Public pages and their rendering resources are crawlable.\n${group('*')}\n# Search crawlers\n${group('Googlebot')}${group('OAI-SearchBot')}${group('Claude-SearchBot')}${group('PerplexityBot')}\n# Model-training crawlers (access is permitted).\n${group('GPTBot')}${group('ClaudeBot')}${group('Google-Extended')}\n# User-requested page retrieval\n${group('ChatGPT-User')}${group('Claude-User')}${group('Perplexity-User')}\nSitemap: ${origin}/sitemap.xml\n`;
-  const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${publicPages.sitemap.map((path) => `  <url><loc>${escapeXml(xmlUrl(origin, path))}</loc></url>`).join('\n')}\n</urlset>\n`;
+  const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${publicPages.sitemap.map((path) => `  <url>\n    <loc>${escapeXml(xmlUrl(origin, path))}</loc>\n  </url>`).join('\n')}\n</urlset>\n`;
   const apiLinks = groupIds
     .map(
       (id) =>
         `- [${id} 数据](${origin}/api/v1/groups/${encodeURIComponent(id)}): 当前状态与近期历史。`,
     )
     .join('\n');
-  const llms = `# ${safeName}\n\n> 公开状态页，用于查看已配置服务的当前状态和来源提供的监控历史。\n\n本站仅展示监控数据；检测、告警和数据留存由上游监控服务提供。监控数据可能延迟、暂不可用或不受支持，缺失值不代表正常。\n\n## 本站页面\n\n- [状态页](${origin}${publicPages.home})：查看服务分组、当前状态和监控详情。\n- [隐私政策](${origin}${publicPages.privacy})：了解本站的隐私与访问信息处理说明。\n\n## 公开监控数据\n\n${apiLinks}\n\n## 项目文档\n\n- [项目说明](https://raw.githubusercontent.com/TomyJan/UptimePage/master/README.md)：项目范围与部署说明。\n- [数据与 HTTP API](https://raw.githubusercontent.com/TomyJan/UptimePage/master/docs/data-api.md)：公开数据结构及来源能力说明。\n- [配置字段](https://raw.githubusercontent.com/TomyJan/UptimePage/master/docs/configuration.md)：站点、分组和监控来源配置。\n\n## 内容说明\n\n- 本站支持简体中文和英文。\n- 页面内容由构建时配置及上游 Peekaping、UptimeRobot 数据生成。\n- 状态页是只读展示，不提供监控管理或告警功能。\n`;
+  const llms = `# ${safeName}\n\n> 公开状态页，用于查看已配置服务的当前状态和来源提供的监控历史。\n\nBase URL: ${origin}/\n\n本站仅展示监控数据；检测、告警和数据留存由上游监控服务提供。监控数据可能延迟、暂不可用或不受支持，缺失值不代表正常。\n\n## 公开页面\n\n- [状态页](${origin}${publicPages.home})：查看服务分组、当前状态和监控详情。\n- [隐私政策](${origin}${publicPages.privacy})：了解本站的隐私与访问信息处理说明。\n\n## 机器可读入口\n\n- [robots.txt](${origin}/robots.txt)：公开抓取规则和 sitemap 入口。\n- [sitemap.xml](${origin}/sitemap.xml)：本站允许索引的页面清单。\n\n## 公开监控数据\n\n${apiLinks}\n\n## 项目文档\n\n- [项目说明](https://raw.githubusercontent.com/TomyJan/UptimePage/master/README.md)：项目范围与部署说明。\n- [数据与 HTTP API](https://raw.githubusercontent.com/TomyJan/UptimePage/master/docs/data-api.md)：公开数据结构及来源能力说明。\n- [配置字段](https://raw.githubusercontent.com/TomyJan/UptimePage/master/docs/configuration.md)：站点、分组和监控来源配置。\n\n## 内容边界\n\n- 本站支持简体中文和英文。\n- 页面内容由构建时配置及上游 Peekaping、UptimeRobot 数据生成。\n- 状态页是只读展示，不提供监控管理或告警功能。\n`;
   return { robots, sitemap, llms };
 }
