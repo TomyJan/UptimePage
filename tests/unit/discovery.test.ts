@@ -24,7 +24,7 @@ describe('search discovery files', () => {
 
   it('states search, user-fetch and training crawler policies separately', () => {
     const files = createDiscoveryFiles('https://status.example.test', 'Example Status');
-    for (const bot of ['Googlebot', 'OAI-SearchBot', 'Claude-SearchBot', 'PerplexityBot'])
+    for (const bot of ['Googlebot', 'Bingbot', 'OAI-SearchBot', 'Claude-SearchBot', 'PerplexityBot'])
       expect(files.robots).toContain(`User-agent: ${bot}\nAllow: /`);
     for (const bot of ['ChatGPT-User', 'Claude-User', 'Perplexity-User'])
       expect(files.robots).toContain(`User-agent: ${bot}\nAllow: /`);
