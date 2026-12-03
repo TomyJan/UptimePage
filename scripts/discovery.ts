@@ -95,7 +95,7 @@ export function renderPrivacyDocument(
 export function createDiscoveryFiles(origin: string, siteName: string, groupIds: string[] = []) {
   const safeName = siteName.replace(/[\r\n]+/g, ' ').trim();
   const group = (userAgent: string) => `User-agent: ${userAgent}\nAllow: /\n`;
-  const robots = `# Public pages and their rendering resources are crawlable.\n${group('*')}\n# Search crawlers\n${group('Googlebot')}${group('Bingbot')}${group('OAI-SearchBot')}${group('Claude-SearchBot')}${group('PerplexityBot')}\n# Model-training crawlers (access is permitted).\n${group('GPTBot')}${group('ClaudeBot')}${group('Google-Extended')}\n# User-requested page retrieval\n${group('ChatGPT-User')}${group('Claude-User')}${group('Perplexity-User')}\nSitemap: ${origin}/sitemap.xml\n`;
+  const robots = `# Public pages and rendering resources are crawlable; robots.txt is not access control.\n${group('*')}\n# Search and indexing crawlers.\n${group('Googlebot')}${group('Bingbot')}${group('OAI-SearchBot')}${group('Claude-SearchBot')}${group('PerplexityBot')}\n# Model-training crawlers; the current public policy allows them.\n${group('GPTBot')}${group('ClaudeBot')}${group('Google-Extended')}\n# User-requested page retrieval.\n${group('ChatGPT-User')}${group('Claude-User')}${group('Perplexity-User')}\nSitemap: ${origin}/sitemap.xml\n`;
   const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${publicPages.sitemap.map((path) => `  <url>\n    <loc>${escapeXml(xmlUrl(origin, path))}</loc>\n  </url>`).join('\n')}\n</urlset>\n`;
   const apiLinks = groupIds
     .map(
