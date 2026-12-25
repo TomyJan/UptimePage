@@ -1,4 +1,4 @@
-const repository = 'https://github.com/TomyJan/UptimePage';
+const repository = 'https://github.com/TomyJans/UptimePage';
 
 export function buildMetadata(revision?: string) {
   const hash = revision?.trim();

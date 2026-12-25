@@ -24,7 +24,13 @@ describe('search discovery files', () => {
 
   it('states search, user-fetch and training crawler policies separately', () => {
     const files = createDiscoveryFiles('https://status.example.test', 'Example Status');
-    for (const bot of ['Googlebot', 'Bingbot', 'OAI-SearchBot', 'Claude-SearchBot', 'PerplexityBot'])
+    for (const bot of [
+      'Googlebot',
+      'Bingbot',
+      'OAI-SearchBot',
+      'Claude-SearchBot',
+      'PerplexityBot',
+    ])
       expect(files.robots).toContain(`User-agent: ${bot}\nAllow: /`);
     for (const bot of ['ChatGPT-User', 'Claude-User', 'Perplexity-User'])
       expect(files.robots).toContain(`User-agent: ${bot}\nAllow: /`);
@@ -52,7 +58,7 @@ describe('search discovery files', () => {
       '[external group 数据](https://status.example.test/api/v1/groups/external%20group)',
     );
     expect(files.llms).toContain(
-      'https://raw.githubusercontent.com/TomyJan/UptimePage/master/docs/data-api.md',
+      'https://raw.githubusercontent.com/TomyJans/UptimePage/master/docs/data-api.md',
     );
     expect(files.llms).not.toContain('PEEKAPING_API_KEY');
   });

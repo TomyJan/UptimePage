@@ -172,7 +172,7 @@ export function splitConfig(
   configVersion: string,
   build: { commit: string; commitUrl: string } = {
     commit: 'dev',
-    commitUrl: 'https://github.com/TomyJan/UptimePage/commits/master',
+    commitUrl: 'https://github.com/TomyJans/UptimePage/commits/master',
   },
 ): { publicConfig: PublicConfig; serverConfig: ServerConfig } {
   return {

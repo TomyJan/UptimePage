@@ -67,11 +67,11 @@ describe('configuration boundary', () => {
     const revision = 'aabbccd' + '1'.repeat(33);
     const result = splitConfig(parseConfig(fixture()), 'version', {
       commit: revision.slice(0, 7),
-      commitUrl: `https://github.com/TomyJan/UptimePage/commit/${revision}`,
+      commitUrl: `https://github.com/TomyJans/UptimePage/commit/${revision}`,
     });
     expect(result.publicConfig.build).toEqual({
       commit: revision.slice(0, 7),
-      commitUrl: `https://github.com/TomyJan/UptimePage/commit/${revision}`,
+      commitUrl: `https://github.com/TomyJans/UptimePage/commit/${revision}`,
     });
     expect(result.publicConfig.site.footer).toBe('');
   });

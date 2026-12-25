@@ -36,7 +36,7 @@ export function Footer({
       <nav className="footer-default" aria-label={copy.navigation}>
         <TransitionLink to="/privacy">{copy.title}</TransitionLink>{' '}
         <span aria-hidden="true">|</span> Powered by{' '}
-        <a href="https://github.com/TomyJan/UptimePage" target="_blank" rel="noreferrer">
+        <a href="https://github.com/TomyJans/UptimePage" target="_blank" rel="noreferrer">
           UptimePage
         </a>{' '}
         <a href={commitUrl} target="_blank" rel="noreferrer">
