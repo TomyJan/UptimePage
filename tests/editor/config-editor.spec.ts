@@ -35,7 +35,7 @@ test('without the query parameter an enabled build still uses the production API
   page,
 }) => {
   let calls = 0;
-  await page.route('**/api/v1/groups/core', (r) => {
+  await page.route('**/api/v1/groups/core**', (r) => {
     calls++;
     return r.fulfill({ json: groupFixture('core') });
   });
